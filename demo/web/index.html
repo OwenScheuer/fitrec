@@ -12,6 +12,7 @@ header .grow { flex: 1; }
 .runs button { flex: none; height: 44px; border-radius: 12px; padding: 0 14px; flex-direction: column; align-items: flex-start;
   justify-content: center; gap: 2px; background: transparent; }
 .runs button .d { font-size: 13px; font-weight: 600; } .runs button .s { font-size: 11px; color: var(--ink3); font-weight: 500; }
+.solo .pers { opacity: .35; }
 .runs button.on { background: #2c2c2f; border-color: #48484a; }
 .unused { font-size: 13px; color: var(--ink3); padding: 0 0 12px; }
 .added { list-style: none; padding: 0; margin: 24px auto 8px; max-width: 420px; text-align: left; font-size: 13px; }
@@ -54,11 +55,11 @@ header .grow { flex: 1; }
   <details class="unused" id="unused" hidden><summary></summary><ul></ul></details>
   <div class="readouts">
     <div class="ro hr"><div class="k">Your heart rate</div><div class="v" id="r_hr">–<small>bpm</small></div></div>
-    <div class="ro accent"><div class="k">Personalised prediction</div><div class="v" id="r_pred">–<small>bpm</small></div></div>
+    <div class="ro accent pers"><div class="k">Personalised prediction</div><div class="v" id="r_pred">–<small>bpm</small></div></div>
     <div class="spacer"></div>
     <div class="ro dim"><div class="k">Population model, off by</div><div class="v" id="r_mb">–<small>bpm</small></div><div class="sub">average so far</div></div>
-    <div class="ro dim"><div class="k">Personalised, off by</div><div class="v" id="r_mp">–<small>bpm</small></div><div class="sub">average so far</div></div>
-    <div class="ro"><div class="k">Error cut</div><div class="v" id="r_red">–<small>%</small></div><div class="sub">this run only</div></div>
+    <div class="ro dim pers"><div class="k">Personalised, off by</div><div class="v" id="r_mp">–<small>bpm</small></div><div class="sub">average so far</div></div>
+    <div class="ro pers"><div class="k">Error cut</div><div class="v" id="r_red">–<small>%</small></div><div class="sub">this run only</div></div>
   </div>
   <canvas id="c_hr"></canvas>
   <canvas id="c_spd"></canvas>
@@ -84,9 +85,9 @@ async function add(runs) {
   render();
 }
 function render() {
-  const { rows, predicted } = state;
+  const { rows, predicted, shown } = state;
   const unused = rows.filter((r) => r.status === "rejected");
-  if (!predicted.length) {
+  if (!shown.length) {
     $("empty").hidden = false; $("app").hidden = true;
     const ok = rows.filter((r) => r.status === "history").length;
     $("added").replaceChildren(...rows.map((r) => {
@@ -101,10 +102,14 @@ function render() {
     return;
   }
   $("empty").hidden = true; $("app").hidden = false;
-  $("sum").textContent = `${predicted.length} run${predicted.length > 1 ? "s" : ""} predicted in ${Math.round(state.ms)} ms, on this device`;
-  $("runs").replaceChildren(...predicted.map((r) => {
+  const first = shown.filter((r) => r.status === "history").length;
+  $("sum").textContent = predicted.length
+    ? `${predicted.length} run${predicted.length > 1 ? "s" : ""} predicted on this device` + (first ? `, plus your earliest, which the model learns from` : "")
+    : "Add an earlier or later run from the same six months to see the personalised prediction";
+  $("runs").replaceChildren(...shown.map((r) => {
     const b = document.createElement("button");
-    b.innerHTML = `<span class="d">${fmt.date(r.start)}</span><span class="s">${fmt.km(r.summary?.distance_km)} · ${fmt.dur(r.span)}</span>`;
+    const sub = r.status === "history" ? "learns from this" : `${fmt.km(r.summary?.distance_km)} · ${fmt.dur(r.span)}`;
+    b.innerHTML = `<span class="d">${fmt.date(r.start)}</span><span class="s">${sub}</span>`;
     b.onpointerdown = () => choose(r);
     return b;
   }));
@@ -112,13 +117,17 @@ function render() {
   $("unused").querySelector("summary").textContent = `${unused.length} not used`;
   $("unused").querySelector("ul").replaceChildren(...unused.map((r) => Object.assign(document.createElement("li"),
     { textContent: `${r.start ? fmt.date(r.start) : r.name}: ${r.why}` })));
-  choose(predicted.find((r) => r.id === sel?.id) ?? predicted[0]);
+  choose(shown.find((r) => r.id === sel?.id) ?? predicted[0] ?? shown[0]);
 }
 function choose(r) {
   sel = r; t = 0;
-  [...$("runs").children].forEach((b, i) => b.classList.toggle("on", state.predicted[i] === r));
-  $("note").textContent = `Predicted from ${r.pred.prior_runs} earlier run${r.pred.prior_runs > 1 ? "s" : ""} of yours. ` +
-    `This run's heart rate is never shown to the model. One run is an anecdote: across 78 held-out athletes the average was 14.05 bpm (population) vs 7.14 (personalised).`;
+  [...$("runs").children].forEach((b, i) => b.classList.toggle("on", state.shown[i] === r));
+  const solo = r.status === "history";
+  $("app").classList.toggle("solo", solo);
+  $("note").textContent = solo
+    ? "This is your earliest run here, so the personalised model has nothing earlier to learn from. It only learns from runs before the one it predicts, so this run becomes history for your later ones. Shown: your heart rate against the population model."
+    : `Predicted from ${r.pred.prior_runs} earlier run${r.pred.prior_runs > 1 ? "s" : ""} of yours. ` +
+      `This run's heart rate is never shown to the model. One run is an anecdote: across 78 held-out athletes the average was 14.05 bpm (population) vs 7.14 (personalised).`;
   setPlaying(!reduce); draw();
 }
 function draw() {
@@ -134,10 +143,10 @@ function draw() {
     xLabel: "Minutes", fill: "rgba(48,209,88,0.08)", lines: [{ y: p.speed, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
   const has = i >= 0;
   $("r_hr").firstChild.textContent = has ? Math.round(p.hr[i]) : "–";
-  $("r_pred").firstChild.textContent = has ? Math.round(p.personalised[i]) : "–";
+  $("r_pred").firstChild.textContent = has && Number.isFinite(p.personalised[i]) ? Math.round(p.personalised[i]) : "–";
   const mb = has ? sel.running.population[i] : NaN, mp = has ? sel.running.personalised[i] : NaN;
   $("r_mb").firstChild.textContent = fmt.bpm(mb); $("r_mp").firstChild.textContent = fmt.bpm(mp);
-  $("r_red").firstChild.textContent = Number.isFinite(mb) && mb > 0 ? Math.round((1 - mp / mb) * 100) : "–";
+  $("r_red").firstChild.textContent = Number.isFinite(mb) && Number.isFinite(mp) && mb > 0 ? Math.round((1 - mp / mb) * 100) : "–";
   $("scrub").value = Math.round((t / end) * 1000);
   $("clock").textContent = `${clock(t)} / ${clock(end)}`;
   $("play").textContent = playing ? "Pause" : (t >= end ? "Replay" : "Play");

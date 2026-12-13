@@ -381,3 +381,12 @@ export function predict(runsIn, b) {
   });
   return out;
 }
+
+// A run with no earlier run in the window: only the population model (fit4 ridge) can speak to it.
+// Same inputs and output shape as predict(), with the personalised line left empty.
+export function populationOnly(run, b) {
+  const r = runSamples(run, b);
+  return { id: r.id, prior_runs: 0, t: Array.from(r.elapsed), w: Array.from(r.w), hr: Array.from(r.hr),
+    population: ridge(b.fit4, r.X), personalised: r.X.map(() => NaN),
+    speed: r.X.map((x) => x[3]), grade: r.X.map((x) => x[6]) };
+}

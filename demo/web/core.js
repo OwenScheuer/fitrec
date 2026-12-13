@@ -1,6 +1,6 @@
 // Everything between "files dropped" and "numbers on screen", shared by every layout.
 // Runs entirely in the browser: files are read with FileReader-style APIs and never sent anywhere.
-import { loadBundle, predict } from "./fitrec-model.js";
+import { loadBundle, predict, populationOnly } from "./fitrec-model.js";
 import { runFromFit, FitError } from "./fit.js";
 import { screen, dropOverlaps, REASON_TEXT } from "./quality.js";
 import { isZip, fitEntries } from "./zip.js";
@@ -76,14 +76,21 @@ export async function analyse(runs) {
   const ms = performance.now() - t0;
   for (const x of usable) {
     const p = preds.get(x.id);
-    if (!p) { x.status = "history"; continue; }
+    if (!p) {                                         // earliest run: nothing earlier to learn from
+      x.status = "history";
+      x.pred = populationOnly(x.run, bundle);
+      x.mae = { population: mae(x.pred, "population"), personalised: NaN };
+      x.running = { population: runningMae(x.pred, "population"), personalised: x.pred.w.map(() => NaN) };
+      continue;
+    }
     x.status = "predicted";
     x.pred = p;
     x.mae = { population: mae(p, "population"), personalised: mae(p, "personalised") };
     x.running = { population: runningMae(p, "population"), personalised: runningMae(p, "personalised") };
   }
   rows.sort((a, b) => (b.start ?? -1) - (a.start ?? -1));
-  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted") };
+  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted"),
+    shown: rows.filter((x) => x.status === "predicted" || x.status === "history") };
 }
 
 // Dev only: Owen's own runs in the pipeline's JSON shape, so layouts can be judged with real data.

@@ -56,4 +56,13 @@ const whys = res.rows.filter((r) => r.status === "rejected").map((r) => r.why).s
 expect(JSON.stringify(whys) === JSON.stringify(["already added", "no .fit file inside this .zip", "not a .fit file"]), `reasons: ${whys.join(", ")}`);
 expect(res.rows.filter((r) => r.status === "history").length === 1, "the one real run is kept as history");
 
+// 5. Earliest run: population line only, from the same ridge the predicted runs use.
+const { populationOnly, predict, loadBundle } = await import("./fitrec-model.js");
+const bun = loadBundle(JSON.parse(readFileSync(new URL("../../data/demo/hr_bundle_web.json", import.meta.url))));
+res = await analyse(await readFiles([file(basename(a), A), file(basename(b), Bf)]));
+const solo = res.shown.find((r) => r.status === "history"), later = res.predicted[0];
+expect(solo && solo.pred.personalised.every(Number.isNaN) && Number.isFinite(solo.mae.population), "earliest run shows population only");
+const same = populationOnly(later.run, bun).population.every((v, i) => v === later.pred.population[i]);
+expect(same, "populationOnly matches predict's population line exactly");
+
 console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);
