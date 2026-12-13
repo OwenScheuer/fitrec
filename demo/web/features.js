@@ -67,3 +67,32 @@ export const GRADE_BINS = [
   { lt: Infinity, color: "#ff453a", label: "Steep up" },
 ];
 export const gradeColor = (g) => (Number.isFinite(g) ? GRADE_BINS.find((b) => g < b.lt).color : GRADE_BINS[2].color);
+
+// Distance covered by each sample (km), from the GPS track, scaled so the end matches the watch's
+// own total when the file has one. Gaps in GPS carry the last value forward.
+export function cumKm(lat, lon, totalKm = null) {
+  const R = 6371.0088, rad = Math.PI / 180, out = new Array(lat.length).fill(0);
+  let d = 0, pi = -1;
+  for (let i = 0; i < lat.length; i++) {
+    if (Number.isFinite(lat[i]) && Number.isFinite(lon[i]) && !(lat[i] === 0 && lon[i] === 0)) {
+      if (pi >= 0) {
+        const a = Math.sin(((lat[i] - lat[pi]) * rad) / 2) ** 2 +
+          Math.cos(lat[pi] * rad) * Math.cos(lat[i] * rad) * Math.sin(((lon[i] - lon[pi]) * rad) / 2) ** 2;
+        d += 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+      }
+      pi = i;
+    }
+    out[i] = d;
+  }
+  const k = totalKm > 0 && d > 0 ? totalKm / d : 1;
+  return out.map((v) => v * k);
+}
+
+// One line of facts about a run, for telling runs apart.
+export function runStats(run, p, km) {
+  const dist = run.summary?.distance_km ?? km.at(-1), secs = run.summary?.duration_s ?? (run.ts.at(-1) - run.ts[0]);
+  let a = 0, w = 0;
+  p.w.forEach((wi, i) => { if (p.hr[i] > 30) { a += wi * p.hr[i]; w += wi; } });
+  const pace = dist > 0 ? secs / dist : NaN;
+  return { dist, secs, pace, avgHr: w > 0 ? a / w : NaN, climb: run.summary?.ascent_m ?? null };
+}

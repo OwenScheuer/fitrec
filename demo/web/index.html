@@ -64,6 +64,8 @@ header .grow { flex: 1; }
 .hist .k { font-size: 13px; color: var(--ink2); margin-bottom: 4px; }
 #c_hist { height: 150px; }
 @media (max-width: 760px) { header { flex-wrap: wrap; } .maxhr { order: 3; flex-basis: 100%; margin: 8px 0 0; } }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 4px 8px 12px; font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--ink); font-weight: 600; margin-right: 4px; }
 .learn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; font-size: 13px; color: var(--ink3); }
 .learn button { height: 28px; border-radius: 14px; padding: 0 12px; font-size: 12px; }
 .learn button.off { color: var(--ink4); text-decoration: line-through; background: transparent; border-style: dashed; }
@@ -76,12 +78,12 @@ header .grow { flex: 1; }
   .topbar, .bar { background: #1c1c1f; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .tip { background: #1c1c1f; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-contrast: more) { .topbar, .bar { background: #1c1c1f; border-color: #636366; } }
-.clock { font: 500 13px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; color: var(--ink2); min-width: 110px; text-align: right; white-space: nowrap; }
+.clock { font: 500 13px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; color: var(--ink2); min-width: 170px; text-align: right; white-space: nowrap; }
 .note { font-size: 11px; color: var(--ink4); padding: 6px 8px; line-height: 1.4; }
 @media (max-width: 960px) { .stage { grid-template-columns: 1fr; } #c_route { height: 260px; } }
 @media (max-width: 760px) {
   .readouts { flex-wrap: wrap; gap: 16px 24px; } .readouts .spacer { display: none; }
-  .v { font-size: 26px; } #c_hr { height: 260px; } .seg { display: none; } .clock { min-width: 0; font-size: 12px; }
+  .v { font-size: 26px; } #c_hr { height: 260px; } .seg { display: none; } .clock { min-width: 0; font-size: 12px; } .cl-end { display: none; }
 }
 </style></head>
 <body>
@@ -114,6 +116,7 @@ header .grow { flex: 1; }
   </header>
   <div class="runs" id="runs"></div>
   <details class="unused" id="unused" hidden><summary></summary><ul></ul></details>
+  <div class="stats" id="stats"></div>
   <div class="readouts">
     <div class="ro hr"><div class="k">Your heart rate</div><div class="v" id="r_hr">–<small>bpm</small></div></div>
     <div class="ro accent pers"><div class="k">Personalised prediction</div><div class="v" id="r_pred">–<small>bpm</small></div></div>
@@ -147,7 +150,7 @@ header .grow { flex: 1; }
 <script type="module">
 import { analyse, readFiles, fixtureRuns, wireDrop, fmt, candidates, predictWith, LIMIT } from "./core.js";
 import { drawRoute } from "./route.js";
-import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments, GRADE_BINS, gradeColor } from "./features.js";
+import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments, GRADE_BINS, gradeColor, cumKm, runStats } from "./features.js";
 import { lineChart, indexAt, hrRange } from "./chart.js";
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -211,6 +214,8 @@ function choose(r) {
   if (r._full) Object.assign(r, r._full);           // switching back undoes any runs switched off
   sel = r; t = 0; off = new Set(); hoverI = null; $("tip").hidden = true;
   sel.tags ??= tagSegments(sel.pred, sel.run.alt);
+  sel.km ??= cumKm(sel.run.lat, sel.run.lon, sel.run.summary?.distance_km);
+  renderStats();
   renderLearn(); renderZones(); renderHist();
   [...$("runs").children].forEach((b, i) => b.classList.toggle("on", state.shown[i] === r));
   setNote();
@@ -251,6 +256,17 @@ async function relearn() {
   sel.status = hist.length ? "predicted" : "history";
   setNote(); renderLearn(); drawHist(); draw();
 }
+function renderStats() {
+  const s = runStats(sel.run, sel.pred, sel.km), hills = sel.tags.filter((g) => g.kind === "hill").length, stops = sel.tags.filter((g) => g.text === "Stop").length, slow = sel.tags.filter((g) => g.text === "Slowed").length;
+  const pace = Number.isFinite(s.pace) ? `${Math.floor(s.pace / 60)}:${String(Math.round(s.pace % 60)).padStart(2, "0")}` : "–";
+  const hms = (x) => { const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), q = Math.round(x % 60); return h ? `${h}:${String(m).padStart(2, "0")}:${String(q).padStart(2, "0")}` : `${m}:${String(q).padStart(2, "0")}`; };
+  const item = (v, label) => { const sp = document.createElement("span"); const b = document.createElement("b"); b.textContent = v; sp.append(b, label); return sp; };
+  $("stats").replaceChildren(item(`${s.dist.toFixed(2)}`, "km"), item(hms(s.secs), "time"), item(pace, "/km"),
+    item(Number.isFinite(s.avgHr) ? Math.round(s.avgHr) : "–", "bpm average"),
+    ...(s.climb != null ? [item(`+${Math.round(s.climb)}`, "m climb")] : []),
+    ...(hills || stops || slow ? [item([hills && `${hills} hill${hills > 1 ? "s" : ""}`, stops && `${stops} stop${stops > 1 ? "s" : ""}`,
+      slow && `${slow} slowdown${slow > 1 ? "s" : ""}`].filter(Boolean).join(", "), "")] : []));
+}
 function renderZones() {
   $("routecap").textContent = (routeMode === "climb" ? "Your route, coloured by how steep it is." : maxHR ? "Your route, coloured by zone as you go." : "Your route, coloured by heart rate as you go.") +
     " Hover to read it, click to jump there. Drawn here from your file; no map service sees it.";
@@ -274,7 +290,7 @@ function placeTip(k) {
   const tag = sel.tags.find((g) => k >= g.i0 && k <= g.i1);
   tip.innerHTML = "";
   tip.append(`${Math.round(p.hr[k])} bpm`, Object.assign(document.createElement("span"),
-    { textContent: `  ${Number.isFinite(p.speed30[k]) ? p.speed30[k].toFixed(1) : "–"} km/h  ${Number.isFinite(p.grade[k]) ? `${p.grade[k] >= 0 ? "+" : ""}${Math.round(p.grade[k] * 100)}%  ` : ""}${clock(p.t[k])}${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tag.text}` : ""}` }));
+    { textContent: `  ${Number.isFinite(p.speed30[k]) ? p.speed30[k].toFixed(1) : "–"} km/h  ${Number.isFinite(p.grade[k]) ? `${p.grade[k] >= 0 ? "+" : ""}${Math.round(p.grade[k] * 100)}%  ` : ""}${clock(p.t[k])}  ${sel.km[k].toFixed(2)} km${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tag.text}` : ""}` }));
   const w = $("c_route").clientWidth;
   tip.style.left = `${Math.min(Math.max(pt.x, 70), w - 70)}px`; tip.style.top = `${pt.y}px`;
   tip.hidden = false;
@@ -338,7 +354,8 @@ function draw() {
     colorOf: routeMode === "climb" ? (k) => gradeColor(p.grade[k]) : maxHR ? (k) => ZONE_COLORS[Math.max(zoneOf(p.hr[k], maxHR), 0)] : null });
   if (hoverI != null) placeTip(hoverI);
   $("scrub").value = Math.round((t / end) * 1000);
-  $("clock").textContent = `${clock(t)} / ${clock(end)}`;
+  $("clock").replaceChildren(clock(t), Object.assign(document.createElement("span"), { className: "cl-end", textContent: ` / ${clock(end)}` }),
+    `  ·  ${(sel.km[Math.max(i, 0)] ?? 0).toFixed(2)} km`);
   $("play").textContent = playing ? "Pause" : (t >= end ? "Replay" : "Play");
 }
 const clock = (m) => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, "0")}`;
