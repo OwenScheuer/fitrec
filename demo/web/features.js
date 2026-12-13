@@ -2,8 +2,9 @@
 
 // Five zones as % of max heart rate (the common 50/60/70/80/90 scheme).
 export const ZONE_EDGES = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
-// Grey to heart-rate red in five steps, so zones read as "harder", not as five unrelated colours.
-export const ZONE_COLORS = ["#6e6e73", "#8f7a78", "#b8807a", "#e06a5f", "#ff4f45"];
+// The usual watch colours: grey, blue, green, orange, red. The blue is lighter than the
+// personalised line's so the two don't read as one thing.
+export const ZONE_COLORS = ["#8e8e93", "#64d2ff", "#30d158", "#ff9f0a", "#ff453a"];
 
 export function zoneOf(hr, max) {
   if (!(hr > 0) || !(max > 0)) return -1;
