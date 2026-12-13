@@ -46,3 +46,6 @@ input[type=file] { display: none; }
 .error { color: var(--ink2); font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) { button, .btn, .dropveil { transition: none; } button:active { transform: none; } }
+
+/* hidden always wins, even over components that set their own display */
+[hidden] { display: none !important; }
