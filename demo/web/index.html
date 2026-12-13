@@ -18,7 +18,8 @@ header .grow { flex: 1; }
 .tb-back:hover { color: var(--ink); background: rgba(255,255,255,.1); }
 .tb-back:active { transform: scale(.96); }
 .tb-title { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink); }
-.tb-home { font-size: 13px; color: var(--ink3); text-decoration: none; padding: 8px 0; }
+.tb-home { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink2); text-decoration: none; padding: 4px 0; }
+.tb-home img { width: 24px; height: 24px; border-radius: 6px; }
 .tb-home:hover { color: var(--ink); }
 .tb-back:focus-visible, .tb-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { .tb-title { visibility: hidden; } }
@@ -82,12 +83,12 @@ header .grow { flex: 1; }
 </style></head>
 <body>
 <div class="dropveil">Drop .fit files to add them</div>
-<input type="file" id="pick" accept=".fit,.FIT,.zip,application/zip" multiple>
+<input type="file" id="pick" accept=".fit,.FIT,.zip,.gz,application/zip,application/gzip" multiple>
 
 <nav class="topbar" aria-label="Site"><div class="tb-in">
   <a class="tb-back" href="/projects/fitrec"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>FitRec</a>
   <span class="tb-title">Try it on your runs</span>
-  <a class="tb-home" href="/">owenscheuer.com</a>
+  <a class="tb-home" href="/"><img src="/Assets/logo-128.png" alt="" width="24" height="24" onerror="this.remove()">Owen Scheuer</a>
 </div></nav>
 
 <section id="empty" class="empty">
@@ -95,7 +96,8 @@ header .grow { flex: 1; }
   <p>Drop two or more runs from the last six months: the <b>.zip</b> files Garmin gives you, or the <b>.fit</b> files inside. The earlier runs teach the model how your heart responds; it then predicts the latest one.</p>
   <label class="btn primary" for="pick">Choose files</label>
   <div class="private" style="margin-top:12px">Everything runs in this browser. Your files are never uploaded.</div>
-  <div class="how">On Garmin Connect: open a run, click the gear, then Export Original.<br>Select several at once, or add them one at a time.</div>
+  <div class="how">One run: on Garmin Connect, open it, click the gear, then Export Original. Select several at once, or add them one at a time.<br>
+    Lots of runs: drop your whole account export. Garmin: Account, Data Management, Export Your Data. Strava: Settings, My Account, Download or Delete Your Account. Other activities are skipped.</div>
   <ul id="added" class="added"></ul>
   <div id="err" class="error"></div>
 </section>
@@ -153,11 +155,12 @@ async function add(runs) {
 }
 function render() {
   const { rows, predicted, shown } = state;
-  const unused = rows.filter((r) => r.status === "rejected");
+  const unused = rows.filter((r) => r.status === "rejected" && !r.quiet);
+  const quiet = rows.filter((r) => r.quiet).length;
   if (!shown.length) {
     $("empty").hidden = false; $("app").hidden = true;
     const ok = rows.filter((r) => r.status === "history").length;
-    $("added").replaceChildren(...rows.map((r) => {
+    $("added").replaceChildren(...rows.filter((r) => !r.quiet).slice(0, 20).map((r) => {
       const li = document.createElement("li");
       li.innerHTML = `<span></span><span></span>`;
       li.children[0].textContent = r.start ? `${fmt.date(r.start)}${r.summary ? ", " + fmt.km(r.summary.distance_km) : ""}` : r.name;
@@ -180,8 +183,9 @@ function render() {
     b.onpointerdown = () => choose(r);
     return b;
   }));
-  $("unused").hidden = !unused.length;
-  $("unused").querySelector("summary").textContent = `${unused.length} not used`;
+  $("unused").hidden = !unused.length && !quiet && !state.hidden;
+  $("unused").querySelector("summary").textContent = [unused.length && `${unused.length} not used`,
+    quiet && `${quiet} other activities skipped`, state.hidden && `${state.hidden} older runs used as history only`].filter(Boolean).join(", ");
   $("unused").querySelector("ul").replaceChildren(...unused.map((r) => Object.assign(document.createElement("li"),
     { textContent: `${r.start ? fmt.date(r.start) : r.name}: ${r.why}` })));
   choose(shown.find((r) => r.id === sel?.id) ?? predicted[0] ?? shown[0]);
@@ -208,7 +212,7 @@ function setNote() {
   const r = sel;
   const solo = r.status === "history";
   $("app").classList.toggle("solo", solo);
-  $("note").textContent = solo && candidates(r, state.shown).length
+  $("note").textContent = solo && candidates(r, state.usable).length
     ? "Every earlier run is switched off, so the personalised model has nothing to learn from. Only the population model is left; switch a run back on above."
     : solo
     ? "This is your earliest run here, so the personalised model has nothing earlier to learn from. It only learns from runs before the one it predicts, so this run becomes history for your later ones. Shown: your heart rate against the population model."
@@ -216,7 +220,7 @@ function setNote() {
       `This run's heart rate is never shown to the model. One run is an anecdote: across 78 held-out athletes the average was 14.05 bpm (population) vs 7.14 (personalised).`;
 }
 function renderLearn() {
-  const cands = candidates(sel, state.shown);
+  const cands = candidates(sel, state.usable);
   $("learn").hidden = !cands.length;
   if (!cands.length) return;
   const label = Object.assign(document.createElement("span"), { textContent: "Learning from" });
@@ -234,7 +238,7 @@ function renderLearn() {
 }
 async function relearn() {
   sel._full ??= { pred: sel.pred, mae: sel.mae, running: sel.running, status: sel.status };
-  const hist = candidates(sel, state.shown).filter((h) => !off.has(h.id));
+  const hist = candidates(sel, state.usable).filter((h) => !off.has(h.id));
   Object.assign(sel, await predictWith(sel, hist));
   sel.status = hist.length ? "predicted" : "history";
   setNote(); renderLearn(); drawHist(); draw();
@@ -267,32 +271,33 @@ function placeTip(k) {
   tip.hidden = false;
 }
 async function renderHist() {
-  const r = sel, cands = candidates(r, state.shown);
+  const r = sel, cands = candidates(r, state.usable);
   $("hist").hidden = !cands.length;
   if (!cands.length) return;
   if (!r._curve) {
-    const pop = (r._full ?? r).mae.population, errs = [pop];
-    for (let k = 1; k <= cands.length; k++) errs.push((await predictWith(r, cands.slice(0, k))).mae.personalised);
-    r._curve = errs;
+    // every count up to 6, then a spread of larger ones, always ending at all of them
+    const N = cands.length, ks = [...new Set([...Array(Math.min(N, 6) + 1).keys(), 8, 10, 15, 20, 30, 40, 60, 80, 100, 150, N])].filter((k) => k <= N);
+    const curve = [{ k: 0, e: (r._full ?? r).mae.population }];
+    for (const k of ks.slice(1)) curve.push({ k, e: (await predictWith(r, cands.slice(0, k))).mae.personalised });
+    r._curve = curve;
   }
   if (sel === r) drawHist();
 }
 function drawHist() {
-  const errs = sel._curve;
-  if (!errs || $("hist").hidden) return;
-  const ks = errs.map((_, k) => k), used = candidates(sel, state.shown).length - off.size;
+  const curve = sel._curve;
+  if (!curve || $("hist").hidden) return;
+  const errs = curve.map((c) => c.e);
   const top = Math.ceil(Math.max(...errs) / 5) * 5 + 5;
-  const g = lineChart($("c_hist"), { x: ks, lines: [{ y: errs, color: getVar("--ink3"), width: 1.6 }], yRange: [0, top],
+  const g = lineChart($("c_hist"), { x: curve.map((c) => c.k), lines: [{ y: errs, color: getVar("--ink3"), width: 1.6 }], yRange: [0, top],
     yLabel: "bpm off", xLabel: "Earlier runs it learns from", endLabels: false, pad: { l: 44, r: 12, t: 8, b: 40 } });
   const c = $("c_hist").getContext("2d");
-  errs.forEach((e, k) => {
-    const on = k === used && off.size === 0;          // the point matching what's on screen now
-    c.fillStyle = on ? getVar("--ink") : getVar("--ink3");
-    c.beginPath(); c.arc(g.px(k), g.py(e), on ? 4.5 : 3, 0, 7); c.fill();
-  });
-  const k = off.size === 0 ? used : -1;
-  if (k >= 0) { c.fillStyle = getVar("--ink"); c.font = "500 11px -apple-system, system-ui, sans-serif"; c.textAlign = k > ks.length / 2 ? "right" : "left";
-    c.textBaseline = "bottom"; c.fillText(`${errs[k].toFixed(1)} bpm`, g.px(k) + (c.textAlign === "left" ? 8 : -8), g.py(errs[k]) - 4); }
+  const cur = off.size === 0 ? curve.at(-1) : null;  // all runs on: the point matching what's on screen
+  for (const p of curve) {
+    c.fillStyle = p === cur ? getVar("--ink") : getVar("--ink3");
+    c.beginPath(); c.arc(g.px(p.k), g.py(p.e), p === cur ? 4.5 : 3, 0, 7); c.fill();
+  }
+  if (cur) { c.fillStyle = getVar("--ink"); c.font = "500 11px -apple-system, system-ui, sans-serif"; c.textAlign = "right";
+    c.textBaseline = "bottom"; c.fillText(`${cur.e.toFixed(1)} bpm`, g.px(cur.k) - 8, g.py(cur.e) - 4); }
 }
 function draw() {
   const p = sel.pred, x = p.t, end = x.at(-1);
@@ -352,7 +357,8 @@ $("scrub").oninput = () => { setPlaying(false); t = ($("scrub").value / 1000) * 
 [30, 60, 120].forEach((s) => { const b = document.createElement("button"); b.textContent = `${s}×`; b.className = s === speed ? "on" : "";
   b.onpointerdown = () => { speed = s; [...$("speeds").children].forEach((x) => x.classList.toggle("on", x === b)); }; $("speeds").append(b); });
 addEventListener("resize", () => { if (sel) { draw(); drawHist(); } });
-wireDrop(document.body, $("pick"), async (files) => add(await readFiles(files)));
+const reading = (n) => { const msg = `Reading your files… ${n} activit${n === 1 ? "y" : "ies"} so far`; $(state?.shown?.length ? "sum" : "err").textContent = msg; };
+wireDrop(document.body, $("pick"), async (files) => { reading(0); add(await readFiles(files, reading)); });
 const fx = new URLSearchParams(location.search).get("fixture");
 if (fx) add(await fixtureRuns(fx));
 </script>

@@ -2,7 +2,7 @@
 //   node demo/web/check-zip.mjs a.fit b.fit      (two different runs within six months)
 // Builds zips like Garmin's (deflate) plus a stored one, feeds them through core.readFiles/analyse.
 import { readFileSync } from "node:fs";
-import { deflateRawSync, crc32 } from "node:zlib";
+import { deflateRawSync, gzipSync, crc32 } from "node:zlib";
 import { basename } from "node:path";
 
 globalThis.location = { search: "" };
@@ -79,5 +79,18 @@ const zt = timeInZones(later.pred.t, later.pred.hr, 200).reduce((a, b) => a + b,
 expect(zt > 0 && zt <= later.pred.t.at(-1) + 1e-9, "time in zones never exceeds the run");
 const tags = tagSegments(later.pred, later.run.alt);
 expect(tags.every((g) => g.x1 >= g.x0 && g.i1 >= g.i0 && /^(Hill \+\d+ m|Stop|Slowed)$/.test(g.text)), `tags well formed (${tags.length})`);
+
+// 8. Whole-account exports. Garmin: zips inside a zip among JSON files. Strava: .fit.gz, zipped or loose.
+const inner = zip([{ name: "owen_1.fit", data: A }, { name: "owen_2.fit", data: Bf }], true);
+const garmin = zip([{ name: "DI_CONNECT/DI-Connect-Fitness/summary.json", data: Buffer.from("{}") },
+                    { name: "DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1.zip", data: inner }], true);
+let seen = [];
+res = await analyse(await readFiles([file("export.zip", garmin)], (n) => seen.push(n)));
+expect(res.predicted.length === 1 && !res.rows.some((r) => r.status === "rejected"), "Garmin full export: zips inside a zip");
+expect(seen.at(-1) === 2, "progress reports the activities read");
+const strava = zip([{ name: "activities/111.fit.gz", data: gzipSync(A) }, { name: "activities.csv", data: Buffer.from("x") }], true);
+res = await analyse(await readFiles([file("strava.zip", strava), file("222.fit.gz", gzipSync(Bf))]));
+expect(res.predicted.length === 1, "Strava archive (.fit.gz, zipped and loose)");
+expect(res.usable.length === 2 && res.hidden === 0, "usable and hidden counts");
 
 console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);

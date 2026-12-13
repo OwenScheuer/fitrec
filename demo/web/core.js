@@ -3,7 +3,7 @@
 import { loadBundle, predict, populationOnly } from "./fitrec-model.js";
 import { runFromFit, FitError } from "./fit.js";
 import { screen, dropOverlaps, REASON_TEXT } from "./quality.js";
-import { isZip, fitEntries } from "./zip.js";
+import { sniff, eachFit, gunzip } from "./zip.js";
 
 let bundlePromise = null;
 export function getBundle(url = new URLSearchParams(location.search).get("bundle") ?? document.documentElement.dataset.bundle ?? "../../data/demo/hr_bundle_web.json") {
@@ -14,28 +14,34 @@ export function getBundle(url = new URLSearchParams(location.search).get("bundle
   return bundlePromise;
 }
 
-// Files -> runs. Accepts .fit files and Garmin's .zip downloads (each .fit inside is read).
-// Unreadable files come back as rejected entries with a plain reason.
-export async function readFiles(files) {
+// Files -> runs. Accepts .fit, .fit.gz, Garmin's single-run .zip and Garmin's or Strava's full
+// account export (zips inside zips). Unreadable files come back as rejected entries with a reason.
+// Non-run activities found inside an archive (swims, rides) are counted quietly, not listed one by one.
+// onProgress(n) is called as activity files are read.
+export async function readFiles(files, onProgress = () => {}) {
   const out = [];
-  const one = (buffer, name) => {
+  let n = 0;
+  const one = (buffer, name, inArchive) => {
+    n++; if (n % 10 === 0) onProgress(n);
     try { out.push(runFromFit(buffer, name)); }
     catch (e) {
-      const why = e instanceof FitError ? (e.message === "not a run" ? "not a run" : e.message) : "not a .fit file";
-      out.push({ id: `bad:${name}`, name, rejected: why });
+      const why = e instanceof FitError ? e.message : "not a .fit file";
+      out.push({ id: `bad:${name}:${n}`, name, rejected: why, quiet: inArchive && why === "not a run" });
     }
   };
   for (const f of files) {
-    const buffer = await f.arrayBuffer();
-    if (!isZip(buffer)) { one(buffer, f.name); continue; }
+    const kind = await sniff(f);
     try {
-      const entries = await fitEntries(buffer);
-      if (!entries.length) out.push({ id: `bad:${f.name}`, name: f.name, rejected: "no .fit file inside this .zip" });
-      for (const e of entries) one(e.buffer, e.name);
-    } catch {
-      out.push({ id: `bad:${f.name}`, name: f.name, rejected: "a .zip we can't open" });
+      if (kind === "gzip") { one(await gunzip(f), f.name.replace(/\.gz$/i, ""), false); continue; }
+      if (kind !== "zip") { one(await f.arrayBuffer(), f.name, false); continue; }
+      const before = n;
+      await eachFit(f, async (name, buffer) => one(buffer, name, true));
+      if (n === before) out.push({ id: `bad:${f.name}`, name: f.name, rejected: "no .fit file inside this .zip" });
+    } catch (e) {
+      out.push({ id: `bad:${f.name}`, name: f.name, rejected: e?.message?.includes("too large") ? e.message : "a file we can't open" });
     }
   }
+  onProgress(n);
   return out;
 }
 
@@ -53,11 +59,12 @@ function runningMae(p, key) {
 // Runs (from readFiles, or a dev fixture) -> one entry per run, newest first:
 //   status "predicted": has history, so the model ran;  "history": usable, but nothing earlier;
 //   "rejected": failed a rule, with words for why.
+export const SHOW = 40;
 export async function analyse(runs) {
   const bundle = await getBundle();
   const seen = new Set(), rows = [];
   for (const r of runs) {
-    if (r.rejected) { rows.push({ id: r.id, name: r.name, status: "rejected", why: r.rejected }); continue; }
+    if (r.rejected) { rows.push({ id: r.id, name: r.name, status: "rejected", why: r.rejected, quiet: r.quiet }); continue; }
     if (seen.has(r.id)) {                             // the same run added twice (e.g. .fit and its .zip)
       rows.push({ id: `dup:${r.id}:${rows.length}`, name: r.name, start: r.start ?? r.ts[0], status: "rejected", why: "already added" });
       continue;
@@ -89,8 +96,11 @@ export async function analyse(runs) {
     x.running = { population: runningMae(p, "population"), personalised: runningMae(p, "personalised") };
   }
   rows.sort((a, b) => (b.start ?? -1) - (a.start ?? -1));
-  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted"),
-    shown: rows.filter((x) => x.status === "predicted" || x.status === "history") };
+  // Every usable run counts as history, but only the newest SHOW get a tab, so a whole account
+  // export stays quick to browse.
+  const usable2 = rows.filter((x) => x.status === "predicted" || x.status === "history");
+  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted"), usable: usable2,
+    shown: usable2.slice(0, SHOW), hidden: Math.max(usable2.length - SHOW, 0) };
 }
 
 // Earlier runs the model may learn from for this target: ending inside the six-month window before it
