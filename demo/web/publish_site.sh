@@ -5,7 +5,7 @@ set -euo pipefail
 SITE="${SITE:-$HOME/Developer/portfolio}"
 DEST="$SITE/projects/fitrec/demo"
 mkdir -p "$DEST"
-for f in core.js chart.js fit.js quality.js fitrec-model.js ui.css; do cp "demo/web/$f" "$DEST/$f"; done
+for f in core.js chart.js zip.js fit.js quality.js fitrec-model.js ui.css; do cp "demo/web/$f" "$DEST/$f"; done
 cp data/demo/hr_bundle_web.json "$DEST/hr_bundle_web.json"
 # The site serves /projects/fitrec/demo without a trailing slash, so pin relative paths with <base>,
 # point the page at its own model file, and drop the local-only fixture loader.

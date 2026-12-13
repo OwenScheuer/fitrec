@@ -23,6 +23,7 @@ export class FitError extends Error {}
 export function parseFit(buffer) {
   const view = new DataView(buffer instanceof ArrayBuffer ? buffer : buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength));
   const out = { fileType: null, sessions: [], records: [] };
+  if (view.byteLength < 12) throw new FitError("not a .fit file");   // too short to hold a FIT header
   let pos = 0;
   while (pos + 12 <= view.byteLength) {            // chained FIT files are read one after another
     const headerSize = view.getUint8(pos);

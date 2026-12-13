@@ -17,6 +17,7 @@ Run all of these from the repository root.
 node demo/web/check.mjs                       # predictions vs own_runs.py and standalone.py
 node demo/web/check-quality.mjs               # quality rules vs the pipeline, all 17 runs
 node demo/web/check-fit.mjs                   # .fit reader round trip (synthetic file)
+node demo/web/check-zip.mjs a.fit b.fit       # Garmin .zip intake, duplicates, junk files (two real runs)
 
 # 3. Look at it
 python3 -m http.server 8931 --bind 127.0.0.1  # then open one of:
@@ -34,6 +35,7 @@ are the history the personalised model learns from.
 
 | File | Role |
 | --- | --- |
+| `zip.js` | Opens Garmin's `.zip` downloads in the browser (built-in decompression) |
 | `fit.js` | Reads `.fit` files (records, session, compressed timestamps, developer fields) |
 | `quality.js` | The pipeline's quality rules (v2 + primary comparable tier), with plain-words reasons |
 | `fitrec-model.js` | The model: features, history, matching, ridge baselines and the 3-network ensemble |

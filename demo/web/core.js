@@ -3,6 +3,7 @@
 import { loadBundle, predict } from "./fitrec-model.js";
 import { runFromFit, FitError } from "./fit.js";
 import { screen, dropOverlaps, REASON_TEXT } from "./quality.js";
+import { isZip, fitEntries } from "./zip.js";
 
 let bundlePromise = null;
 export function getBundle(url = new URLSearchParams(location.search).get("bundle") ?? document.documentElement.dataset.bundle ?? "../../data/demo/hr_bundle_web.json") {
@@ -13,16 +14,26 @@ export function getBundle(url = new URLSearchParams(location.search).get("bundle
   return bundlePromise;
 }
 
-// Files -> runs. Unreadable files come back as rejected entries with a plain reason.
+// Files -> runs. Accepts .fit files and Garmin's .zip downloads (each .fit inside is read).
+// Unreadable files come back as rejected entries with a plain reason.
 export async function readFiles(files) {
   const out = [];
+  const one = (buffer, name) => {
+    try { out.push(runFromFit(buffer, name)); }
+    catch (e) {
+      const why = e instanceof FitError ? (e.message === "not a run" ? "not a run" : e.message) : "not a .fit file";
+      out.push({ id: `bad:${name}`, name, rejected: why });
+    }
+  };
   for (const f of files) {
+    const buffer = await f.arrayBuffer();
+    if (!isZip(buffer)) { one(buffer, f.name); continue; }
     try {
-      const run = runFromFit(await f.arrayBuffer(), f.name);
-      out.push(run);
-    } catch (e) {
-      const why = e instanceof FitError ? e.message : "not a .fit file we can read";
-      out.push({ id: `bad:${f.name}`, name: f.name, rejected: why === "not a run" ? "not a run" : why });
+      const entries = await fitEntries(buffer);
+      if (!entries.length) out.push({ id: `bad:${f.name}`, name: f.name, rejected: "no .fit file inside this .zip" });
+      for (const e of entries) one(e.buffer, e.name);
+    } catch {
+      out.push({ id: `bad:${f.name}`, name: f.name, rejected: "a .zip we can't open" });
     }
   }
   return out;
@@ -47,7 +58,10 @@ export async function analyse(runs) {
   const seen = new Set(), rows = [];
   for (const r of runs) {
     if (r.rejected) { rows.push({ id: r.id, name: r.name, status: "rejected", why: r.rejected }); continue; }
-    if (seen.has(r.id)) continue;                     // same file dropped twice
+    if (seen.has(r.id)) {                             // the same run added twice (e.g. .fit and its .zip)
+      rows.push({ id: `dup:${r.id}:${rows.length}`, name: r.name, start: r.start ?? r.ts[0], status: "rejected", why: "already added" });
+      continue;
+    }
     seen.add(r.id);
     const q = screen(r, r.summary);
     rows.push({ ...r, run: r, status: "pending", reason: q.reason ?? q.tierFailures[0] ?? null,

@@ -14,6 +14,9 @@ header .grow { flex: 1; }
 .runs button .d { font-size: 13px; font-weight: 600; } .runs button .s { font-size: 11px; color: var(--ink3); font-weight: 500; }
 .runs button.on { background: #2c2c2f; border-color: #48484a; }
 .unused { font-size: 13px; color: var(--ink3); padding: 0 0 12px; }
+.added { list-style: none; padding: 0; margin: 24px auto 8px; max-width: 420px; text-align: left; font-size: 13px; }
+.added li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); color: var(--ink2); }
+.added li span:last-child { color: var(--ink3); text-align: right; }
 .unused summary { cursor: pointer; } .unused li { margin: 4px 0; } .unused ul { margin: 6px 0 0; padding-left: 18px; }
 .readouts { display: flex; gap: 40px; align-items: flex-end; padding: 12px 8px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .readouts .spacer { flex: 1; }
@@ -29,15 +32,16 @@ header .grow { flex: 1; }
 </style></head>
 <body>
 <div class="dropveil">Drop .fit files to add them</div>
-<input type="file" id="pick" accept=".fit" multiple>
+<input type="file" id="pick" accept=".fit,.FIT,.zip,application/zip" multiple>
 
 <section id="empty" class="empty">
   <a class="back" href="/projects/fitrec" style="margin-bottom:24px">Heart-rate research</a>
   <h1>See my heart-rate model on your runs</h1>
-  <p>Drop two or more Garmin <b>.fit</b> files from the last six months. The earlier runs teach the model how your heart responds; it then predicts the latest one.</p>
-  <label class="btn primary" for="pick">Choose .fit files</label>
+  <p>Drop two or more runs from the last six months: the <b>.zip</b> files Garmin gives you, or the <b>.fit</b> files inside. The earlier runs teach the model how your heart responds; it then predicts the latest one.</p>
+  <label class="btn primary" for="pick">Choose files</label>
   <div class="private" style="margin-top:12px">Everything runs in this browser. Your files are never uploaded.</div>
-  <div class="how">On Garmin Connect: open a run, click the gear, then Export Original.<br>The download is a .zip; the .fit file is inside.</div>
+  <div class="how">On Garmin Connect: open a run, click the gear, then Export Original.<br>Select several at once, or add them one at a time.</div>
+  <ul id="added" class="added"></ul>
   <div id="err" class="error"></div>
 </section>
 
@@ -85,8 +89,15 @@ function render() {
   if (!predicted.length) {
     $("empty").hidden = false; $("app").hidden = true;
     const ok = rows.filter((r) => r.status === "history").length;
-    $("err").textContent = rows.length ? (ok ? `${ok} usable run so far. Add an earlier or later run from the same six months.` :
-      `None of these runs can be used: ${unused.map((r) => r.why).join("; ")}.`) : "";
+    $("added").replaceChildren(...rows.map((r) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span></span><span></span>`;
+      li.children[0].textContent = r.start ? `${fmt.date(r.start)}${r.summary ? ", " + fmt.km(r.summary.distance_km) : ""}` : r.name;
+      li.children[1].textContent = r.status === "history" ? "ready" : r.why;
+      return li;
+    }));
+    $("err").textContent = !rows.length ? "" : ok ? "Add at least one more run from the same six months." :
+      "None of these can be used yet. Add other runs.";
     return;
   }
   $("empty").hidden = true; $("app").hidden = false;

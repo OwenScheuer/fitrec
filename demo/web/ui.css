@@ -43,6 +43,6 @@ input[type=file] { display: none; }
 .empty p { color: var(--ink2); font-size: 17px; line-height: 1.5; margin: 12px 0 24px; }
 .empty .how { color: var(--ink3); font-size: 13px; margin-top: 32px; line-height: 1.5; }
 .private { color: var(--ink3); font-size: 13px; }
-.error { color: var(--hr); font-size: 13px; }
+.error { color: var(--ink2); font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) { button, .btn, .dropveil { transition: none; } button:active { transform: none; } }

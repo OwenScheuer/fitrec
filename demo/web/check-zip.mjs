@@ -1,0 +1,59 @@
+// Gate for multi-file intake: Garmin .zip downloads, duplicates and unreadable files.
+//   node demo/web/check-zip.mjs a.fit b.fit      (two different runs within six months)
+// Builds zips like Garmin's (deflate) plus a stored one, feeds them through core.readFiles/analyse.
+import { readFileSync } from "node:fs";
+import { deflateRawSync, crc32 } from "node:zlib";
+import { basename } from "node:path";
+
+globalThis.location = { search: "" };
+globalThis.document = { documentElement: { dataset: {} } };
+globalThis.fetch = async () => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL("../../data/demo/hr_bundle_web.json", import.meta.url))) });
+const { readFiles, analyse } = await import("./core.js");
+
+const [a, b] = process.argv.slice(2);
+if (!a || !b) { console.log("usage: node demo/web/check-zip.mjs run1.fit run2.fit"); process.exit(2); }
+
+function zip(entries, deflate) {                     // entries: [{ name, data: Buffer }]
+  const locals = [], centrals = [];
+  let off = 0;
+  for (const { name, data } of entries) {
+    const n = Buffer.from(name), body = deflate ? deflateRawSync(data) : data, crc = crc32(data);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(deflate ? 8 : 0, 8);
+    lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(body.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(n.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(deflate ? 8 : 0, 10);
+    ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(body.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, n, body); centrals.push(ch, n); off += 30 + n.length + body.length;
+  }
+  const cd = Buffer.concat(centrals), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+const file = (name, buf) => new File([buf], name);
+const A = readFileSync(a), Bf = readFileSync(b);
+let ok = true;
+const expect = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); ok &&= cond; };
+
+// 1. Two Garmin-style zips (deflate) -> one prediction, nothing rejected.
+let res = await analyse(await readFiles([file("1.zip", zip([{ name: basename(a), data: A }], true)),
+                                         file("2.zip", zip([{ name: basename(b), data: Bf }], true))]));
+expect(res.predicted.length === 1 && !res.rows.some((r) => r.status === "rejected"), "two deflated zips give a prediction");
+const viaZip = res.predicted[0].mae;
+
+// 2. Same runs as plain .fit files -> identical numbers.
+res = await analyse(await readFiles([file(basename(a), A), file(basename(b), Bf)]));
+expect(res.predicted.length === 1 && res.predicted[0].mae.personalised === viaZip.personalised, "zip and .fit give identical predictions");
+
+// 3. A stored (uncompressed) zip holding both runs.
+res = await analyse(await readFiles([file("both.zip", zip([{ name: "x/a.FIT", data: A }, { name: "b.fit", data: Bf }], false))]));
+expect(res.predicted.length === 1, "one stored zip with two .fit files inside");
+
+// 4. Duplicates are reported, not silently merged; junk is named.
+res = await analyse(await readFiles([file(basename(a), A), file("again.zip", zip([{ name: "a.fit", data: A }], true)),
+                                     file("notes.zip", zip([{ name: "notes.txt", data: Buffer.from("hi") }], true)),
+                                     file("junk.fit", Buffer.from("not a fit"))]));
+const whys = res.rows.filter((r) => r.status === "rejected").map((r) => r.why).sort();
+expect(JSON.stringify(whys) === JSON.stringify(["already added", "no .fit file inside this .zip", "not a .fit file"]), `reasons: ${whys.join(", ")}`);
+expect(res.rows.filter((r) => r.status === "history").length === 1, "the one real run is kept as history");
+
+console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);
