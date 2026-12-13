@@ -7,7 +7,7 @@ fail=0
 
 echo "1. Paths ever tracked outside code, configs, docs and aggregate reports:"
 bad=$(git log --all --name-only --format= | sort -u | grep -vE \
-  '^(src|tests|configs|docs|scripts)/.*\.(py|json|md|sh)$|^configs/.*\.sha256$|^reports/.*\.(md|csv|png)$|^(README\.md|LICENSE|pyproject\.toml|requirements\.txt|\.gitignore)$|'\
+  '^(src|tests|configs|docs|scripts)/.*\.(py|json|md|sh)$|^configs/.*\.sha256$|^reports/.*\.(md|csv|png)$|^(README\.md|LICENSE|pyproject\.toml|requirements\.txt|\.gitignore)$|^papers/Scheuer-heart-rate-(research-brief|technical-report)\.pdf$|'\
 '^demo/.*\.(py|md|sh|js|mjs|html|css)$|^demo/(fitrec-demo|web/package\.json)$|'\
 '^research-paper/.*\.(md|csv|png|py|json|toml|sha256|sh|txt)$|^research-paper/primary-sources/\.gitignore$|'\
 '^research-report/.*\.(md|tex|pdf|png|csv|py)$' || true)

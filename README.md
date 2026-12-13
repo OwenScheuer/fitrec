@@ -25,6 +25,14 @@ repository is medical advice.
 - Phase 1 summary for reviewers: `docs/phase1_summary.md`
 - Phase 2 dataset survey and proposal: `docs/phase2/datasets.md`, `docs/phase2/proposal.md`
 
+
+## Papers
+
+- [Research brief](papers/Scheuer-heart-rate-research-brief.pdf) (2 pages)
+- [Technical report](papers/Scheuer-heart-rate-technical-report.pdf) (10 pages)
+
+Not peer-reviewed. Try the model on your own runs at [owenscheuer.com/projects/fitrec/demo](https://www.owenscheuer.com/projects/fitrec/demo).
+
 ## Research question
 
 The long-term motivation is estimating aerobic fitness from ordinary endurance workouts
