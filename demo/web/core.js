@@ -1,0 +1,103 @@
+// Everything between "files dropped" and "numbers on screen", shared by every layout.
+// Runs entirely in the browser: files are read with FileReader-style APIs and never sent anywhere.
+import { loadBundle, predict } from "./fitrec-model.js";
+import { runFromFit, FitError } from "./fit.js";
+import { screen, dropOverlaps, REASON_TEXT } from "./quality.js";
+
+let bundlePromise = null;
+export function getBundle(url = new URLSearchParams(location.search).get("bundle") ?? document.documentElement.dataset.bundle ?? "../../data/demo/hr_bundle_web.json") {
+  bundlePromise ??= fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`model file missing (${r.status})`);
+    return r.json();
+  }).then(loadBundle);
+  return bundlePromise;
+}
+
+// Files -> runs. Unreadable files come back as rejected entries with a plain reason.
+export async function readFiles(files) {
+  const out = [];
+  for (const f of files) {
+    try {
+      const run = runFromFit(await f.arrayBuffer(), f.name);
+      out.push(run);
+    } catch (e) {
+      const why = e instanceof FitError ? e.message : "not a .fit file we can read";
+      out.push({ id: `bad:${f.name}`, name: f.name, rejected: why === "not a run" ? "not a run" : why });
+    }
+  }
+  return out;
+}
+
+// Weighted mean absolute error, and the running version used during playback.
+export function mae(p, key) {
+  let a = 0, w = 0;
+  p.w.forEach((wi, i) => { a += wi * Math.abs(p.hr[i] - p[key][i]); w += wi; });
+  return w > 0 ? a / w : NaN;
+}
+function runningMae(p, key) {
+  let a = 0, w = 0;
+  return p.w.map((wi, i) => { a += wi * Math.abs(p.hr[i] - p[key][i]); w += wi; return w > 0 ? a / w : NaN; });
+}
+
+// Runs (from readFiles, or a dev fixture) -> one entry per run, newest first:
+//   status "predicted": has history, so the model ran;  "history": usable, but nothing earlier;
+//   "rejected": failed a rule, with words for why.
+export async function analyse(runs) {
+  const bundle = await getBundle();
+  const seen = new Set(), rows = [];
+  for (const r of runs) {
+    if (r.rejected) { rows.push({ id: r.id, name: r.name, status: "rejected", why: r.rejected }); continue; }
+    if (seen.has(r.id)) continue;                     // same file dropped twice
+    seen.add(r.id);
+    const q = screen(r, r.summary);
+    rows.push({ ...r, run: r, status: "pending", reason: q.reason ?? q.tierFailures[0] ?? null,
+      comparable: q.comparable, start: r.start ?? r.ts[0], span: r.span ?? r.ts.at(-1) - r.ts[0] });
+  }
+  const live = rows.filter((x) => x.status === "pending");
+  dropOverlaps(live);
+  for (const x of live) if (x.reason) { x.status = "rejected"; x.why = REASON_TEXT[x.reason] ?? x.reason; }
+  const usable = live.filter((x) => x.status === "pending");
+  const t0 = performance.now();
+  const preds = new Map(predict(usable.map((x) => x.run), bundle).map((p) => [p.id, p]));
+  const ms = performance.now() - t0;
+  for (const x of usable) {
+    const p = preds.get(x.id);
+    if (!p) { x.status = "history"; continue; }
+    x.status = "predicted";
+    x.pred = p;
+    x.mae = { population: mae(p, "population"), personalised: mae(p, "personalised") };
+    x.running = { population: runningMae(p, "population"), personalised: runningMae(p, "personalised") };
+  }
+  rows.sort((a, b) => (b.start ?? -1) - (a.start ?? -1));
+  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted") };
+}
+
+// Dev only: Owen's own runs in the pipeline's JSON shape, so layouts can be judged with real data.
+export async function fixtureRuns(url) {
+  const all = await (await fetch(url)).json();
+  return all.map((r) => ({ ...r, name: "fixture", start: r.ts[0], span: r.ts.at(-1) - r.ts[0] }));
+}
+
+// Formatting shared by every layout.
+export const fmt = {
+  date: (s) => new Date(s * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+  dateLong: (s) => new Date(s * 1000).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }),
+  dur: (s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}` : `${m} min`; },
+  km: (k) => (k == null ? "" : `${k.toFixed(1)} km`),
+  bpm: (v) => (Number.isFinite(v) ? v.toFixed(1) : "–"),
+};
+
+// Drop anywhere on the page, or pick with the button. Calls back with the File list.
+export function wireDrop(target, input, onFiles) {
+  let depth = 0;
+  const has = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+  addEventListener("dragenter", (e) => { if (!has(e)) return; e.preventDefault(); depth++; target.classList.add("dragging"); });
+  addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) target.classList.remove("dragging"); });
+  addEventListener("dragover", (e) => { if (has(e)) e.preventDefault(); });
+  addEventListener("drop", (e) => {
+    if (!has(e)) return;
+    e.preventDefault(); depth = 0; target.classList.remove("dragging");
+    onFiles([...e.dataTransfer.files]);
+  });
+  input.addEventListener("change", () => { onFiles([...input.files]); input.value = ""; });
+}

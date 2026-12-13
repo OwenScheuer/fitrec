@@ -1,0 +1,7 @@
+tier,ascent_source,usable_runs,duration,speed,ascent_unknown,ascent,speed_variability,pauses,hr_validity,comparable,athletes
+loose,meta,100371,11832,565,15497,7563,1491,6003,0,65924,808
+primary,meta,100371,24561,1147,15497,18166,3606,13207,190,45715,777
+strict,meta,100371,58972,2545,15497,29422,10092,23251,482,18877,677
+primary_meta_or_trace_ascent,meta_or_trace,100371,24561,1147,388,19535,3606,13207,190,54284,791
+primary_trace_ascent,trace,100371,24561,1147,298,36288,3606,13207,190,42999,730
+primary_none_ascent,none,100371,24561,1147,0,0,3606,13207,190,65560,813

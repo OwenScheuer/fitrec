@@ -1,0 +1,6 @@
+fold,val_fold,val_targets,v2_targets,e5_targets,max_abs_diff_exp006_GBM,max_abs_diff_exp006_MLP_feat_s0,max_abs_diff_exp006_MLP_feat_s1,max_abs_diff_exp006_MLP_feat_s2,max_abs_diff_exp006_NN_res_s0,max_abs_diff_exp006_NN_res_s1,max_abs_diff_exp006_NN_res_s2,max_abs_diff_reference_GBM_l31_m100,seconds
+0,1,6366,6695,1626,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.5564556345992742e-06,218.3
+1,2,5562,6366,1579,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.832078432108375,3662.5
+2,3,6187,5562,1545,0.0,0.0,0.0,0.0,0.0,0.0,0.0,,3605.2
+3,4,5106,6187,1562,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.2729093299412853e-06,3340.4
+4,0,6695,5106,1670,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.454843234943416,4092.1

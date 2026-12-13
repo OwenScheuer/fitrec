@@ -1,0 +1,9 @@
+step,runs,athletes
+comparable runs (training split),39018,661
+"no prior comparable run in the window (first run, or none in 182.6 days)",943,661
+newest prior more than 60 days earlier,824,395
+1-10 visible priors but earlier comparable runs fall outside the window,4202,395
+"selected, 1-10 priors (genuine earliest recorded)",4028,556
+"over 10 priors, eligible for the long bin",29021,429
+"selected, over 10 priors (sampled)",3954,429
+frozen v2 eligible (Exp 001-004 targets),29916,442

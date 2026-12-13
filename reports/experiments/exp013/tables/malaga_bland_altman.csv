@@ -1,0 +1,7 @@
+target,model,n,bias,sd,loa_lo,loa_hi
+vo2peak_abs,acsm_cal,141,0.1854,0.5861,-0.9634,1.3343
+vo2peak_abs,ridge_D,141,0.1875,0.5215,-0.8347,1.2096
+vo2peak_abs,ridge_DS,141,0.1799,0.5118,-0.8233,1.1832
+vo2peak_rel,acsm_cal,141,2.3810,7.8881,-13.0797,17.8417
+vo2peak_rel,ridge_D,141,2.5389,7.0054,-11.1918,16.2695
+vo2peak_rel,ridge_DS,141,2.4536,6.9637,-11.1952,16.1023

@@ -1,0 +1,4 @@
+model,versus,high_fit_mae_diff,high_fit_mae_diff_lo,high_fit_mae_diff_hi,high_fit_bias_diff,high_fit_bias_diff_lo,high_fit_bias_diff_hi,overall_mae_diff,overall_mae_diff_lo,overall_mae_diff_hi,overall_bias_diff,overall_bias_diff_lo,overall_bias_diff_hi,outcome
+ridge_weighted,ridge,-0.4573,-0.8094,-0.1018,0.6746,0.2804,1.0594,0.8426,0.5890,1.0852,1.4304,1.1832,1.6845,tradeoff
+ridge_poly2,ridge,0.3721,0.2841,0.4573,-0.3721,-0.4573,-0.2841,-0.0196,-0.1123,0.0761,-0.0772,-0.1716,0.0192,worse for the high fit
+ridge_calib,ridge,-1.7687,-2.0434,-1.5093,2.0537,1.7757,2.3376,0.4347,0.2474,0.6156,-0.0336,-0.2315,0.1680,tradeoff

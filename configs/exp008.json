@@ -1,0 +1,16 @@
+{
+  "_note": "Experiment 008. Written before the held-out test split was loaded by any experiment; committed before the run. The one-time test-set evaluation of the model chosen in Exp 007. Nothing may change after the test set is opened, and the result is reported whatever it is. Training: all five training folds, with Exp 004-007's recipe extended by one fold. The test athletes form evaluation fold 5, so validation (early stopping) is fold (5 + 1) mod 5 = 1 and the networks and trees train on folds 0, 2, 3 and 4; the population ridge for the population and static baselines is fitted on all five training folds, as the outer-fold ridge is in CV. Matching models A and B use, per parameter, the most common of Exp 004's five tuned settings. Models: MLP_feat_h64_short_ens (Exp 007's choice: MLP on GBM's features, hidden 64, patience 3, cap 30 epochs, seeds 61-63, prediction averaged), GBM (Exp 004's recipe: leaves 31 or 127 and tree count chosen on validation, float64 target), the static personal offset (Exp 001) and the population ridge. Primary test, on the frozen v2 targets of the test athletes (athlete-mean HR MAE, paired, 2,000 link-group bootstrap resamples): the CV result replicates if MLP_feat_h64_short_ens - GBM has its 95% interval below 0; it is a tie if the interval includes 0; it is reversed if the interval lies above 0. Secondary, descriptive: every model's MAE with intervals; chosen - static and chosen - population ridge; the same difference on test athletes' early-history targets (Exp 005's e5-v1 rule) and outside the usual speed range; per seed; and with targets co-recorded across the test boundary removed. The CV estimate to compare against is -0.168 [-0.210, -0.130] bpm. A dry run on training data only (fold 0 standing in for the test set) checks the code before the test set is opened.",
+  "experiment": {
+    "seed": 8,
+    "bootstrap_reps": 2000,
+    "nn_seeds": [61, 62, 63],
+    "hidden": 64,
+    "patience": 3,
+    "max_epochs": 30,
+    "test_fold": 5,
+    "cv_estimate": [-0.168, -0.210, -0.130],
+    "exp003_config": "configs/exp003.json",
+    "exp004_config": "configs/exp004.json",
+    "exp005_config": "configs/exp005.json"
+  }
+}

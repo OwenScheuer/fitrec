@@ -1,0 +1,9 @@
+model,error_on_label_slope,validation
+ridge,-0.5837,overall
+ridge_calib,-0.4026,overall
+ridge_poly2,-0.5652,overall
+ridge_weighted,-0.3902,overall
+ridge,-0.9392,high_fit
+ridge_calib,-0.9096,high_fit
+ridge_poly2,-0.9518,high_fit
+ridge_weighted,-0.9597,high_fit

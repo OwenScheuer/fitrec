@@ -1,0 +1,8 @@
+model,fitted_per_fold,global_parameters
+D,4x4 linear system per target; 2 settings tuned in Exp 003,2
+A,24 speed cells per target; 3 settings tuned,3
+B,455 cells per target; 6 settings tuned,6
+GBM_ctx,"trees: 60-340, leaves [31, 127]; 24 features",11848
+GBM_tok,"trees: 280-980, leaves [31, 127]; 34 features",32016
+GBM,"trees: 240-700, leaves [31, 127]; 39 features",17132
+NN,"8,244 weights; trained in Exp 003 (2 min over 5 folds, CPU)",8244

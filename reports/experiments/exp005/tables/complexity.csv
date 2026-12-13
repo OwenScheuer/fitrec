@@ -1,0 +1,7 @@
+model,parameters,note
+NN,8244,
+NN_fs,8244,
+FS,6798,
+GBM_tok,624,mean trees per fold (leaves 31 or 127 each)
+GBM,404,mean trees per fold (leaves 31 or 127 each)
+GBM_fs,296,mean trees per fold (leaves 31 or 127 each)

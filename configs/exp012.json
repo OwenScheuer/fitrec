@@ -1,0 +1,28 @@
+{
+  "_note": "Experiment 012 (Phase 2, approach B). Pre-registered before any Malaga feature was computed or model fitted; full plan in docs/phase2/exp012_preregistration.md. Compatibility check: Phase 1's chosen network (MLP_feat) and the history-conditioned Model C need earlier workouts that Malaga does not have, so they are not used; Exp 003's population network (Model A) needs only time and speed, and is reproduced exactly from saved weights. Features: mean and speed-slope of (observed HR - expected HR) over running breaths before Exp 010's 85% cutoff, with expected HR from Model A (fitrec), from the same architecture trained on Malaga training-fold breaths with cross-fitting (inhouse, fair control), or from random weights (random). Primary test: ridge on D+S+fitrec vs D+S+inhouse, relative VO2 peak, participant-mean MAE; supported if the paired 95% participant-bootstrap interval lies below 0. Transfer counts as useful only if, in addition, D+S+fitrec beats D+S. Malaga development folds only; sealed sets untouched; Exp 013 unchanged.",
+  "experiment": {
+    "seed": 12,
+    "bootstrap_reps": 2000,
+    "folds": [0, 1, 2, 3, 4],
+    "targets": ["vo2peak_rel", "vo2peak_abs"],
+    "primary_target": "vo2peak_rel",
+    "primary_comparison": ["ridge_DS_fitrec", "ridge_DS_inhouse"],
+    "success_also_requires": ["ridge_DS_fitrec", "ridge_DS"],
+    "demographics": ["age", "sex_female", "weight", "height"],
+    "submaximal": ["hr_start", "hr_slope", "speed_at_cutoff", "protocol_ramp"],
+    "references": ["fitrec", "inhouse", "random"],
+    "running_speed_kmh": 6.5,
+    "min_breaths_slope": 10,
+    "net_hidden": 64,
+    "net_dropout": 0.1,
+    "probe_tolerance_bpm": 0.001,
+    "inhouse_epochs": 40,
+    "inhouse_batch": 1024,
+    "inhouse_lr": 0.001,
+    "inhouse_weight_decay": 0.0001,
+    "inhouse_crossfit_folds": 4,
+    "ridge_alphas": [0.001, 0.00316, 0.01, 0.0316, 0.1, 0.316, 1.0, 3.16, 10.0, 31.6, 100.0, 316.0, 1000.0],
+    "inner_folds": 4,
+    "inner_scoring": "neg_mean_squared_error"
+  }
+}

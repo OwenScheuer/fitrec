@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fitrec"
+version = "0.1.0"
+description = "Research code for personalized heart-rate response modelling on the FitRec/Endomondo running data."
+requires-python = ">=3.11"
+dependencies = ["matplotlib", "numpy", "pandas", "psutil", "pyarrow"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+fitrec = "fitrec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

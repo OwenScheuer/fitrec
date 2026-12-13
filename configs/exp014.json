@@ -1,0 +1,22 @@
+{
+  "_note": "Experiment 014 (Phase 2, exploratory): can the under-prediction of highly fit people be reduced without losing overall accuracy? Motivated by the Exp 013 calibration failure on TCD; not an independent confirmation. Malaga development folds 0-4 only (Exp 010 feature table); neither Exp 013 test set is used for any choice. Baseline ridge = Exp 013's ridge_DS recipe. Three approaches with fixed settings: fitness-range weighting, degree-2 polynomial ridge, ridge with a calibration penalty. Two participant-disjoint validations: overall (the five development folds) and high-fitness (train on the 80% least fit participants, test on the 20% most fit). Success = high-fitness MAE better (paired 95% CI below 0) and overall MAE non-inferior (paired 95% CI upper bound below +0.25 mL/kg/min). See docs/phase2/exp014_preregistration.md.",
+  "experiment": {
+    "seed": 14,
+    "bootstrap_reps": 2000,
+    "dev_folds": [0, 1, 2, 3, 4],
+    "target": "vo2peak_rel",
+    "features": ["age", "sex_female", "weight", "height", "hr_start", "hr_slope", "speed_at_cutoff", "protocol_ramp"],
+    "baseline": "ridge",
+    "approaches": ["ridge_weighted", "ridge_poly2", "ridge_calib"],
+    "ridge_alphas": [0.001, 0.00316, 0.01, 0.0316, 0.1, 0.316, 1.0, 3.16, 10.0, 31.6, 100.0, 316.0, 1000.0],
+    "inner_folds": 4,
+    "high_fit_share": 0.2,
+    "weight_bin_width": 5.0,
+    "weight_cap": 5.0,
+    "poly_degree": 2,
+    "calib_lambda": 1.0,
+    "calib_lambda_sweep": [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 16.0],
+    "noninferiority_margin": 0.25,
+    "fitness_groups": 5
+  }
+}

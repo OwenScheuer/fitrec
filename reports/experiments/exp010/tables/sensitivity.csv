@@ -1,0 +1,15 @@
+scenario,target,tests,participants,mae_mean,mae_mass_only,mae_acsm,mae_acsm_cal,mae_ridge_D,mae_ridge_S,mae_ridge_DS,mae_gbm_DS,ds_minus_d,lo,hi,verdict
+cutoff 85% (common subset),vo2peak_rel,516,451,6.4442,6.1231,8.7097,5.8355,5.5503,5.5303,5.0724,5.4177,-0.4779,-0.7092,-0.2488,supported
+cutoff 85% (common subset),vo2peak_abs,516,451,0.5080,0.4610,0.6601,0.4283,0.4163,0.4862,0.3815,0.4150,-0.0349,-0.0514,-0.0187,supported
+cutoff 80% (common subset),vo2peak_rel,516,451,6.4442,6.1231,8.5453,5.8431,5.5503,5.5893,5.1282,5.5403,-0.4222,-0.6346,-0.2218,supported
+cutoff 80% (common subset),vo2peak_abs,516,451,0.5080,0.4610,0.6476,0.4353,0.4163,0.4878,0.3873,0.4143,-0.0290,-0.0438,-0.0151,supported
+cutoff 75% (common subset),vo2peak_rel,516,451,6.4442,6.1231,8.5396,5.8945,5.5503,5.5936,5.1641,5.6581,-0.3863,-0.5978,-0.1871,supported
+cutoff 75% (common subset),vo2peak_abs,516,451,0.5080,0.4610,0.6486,0.4378,0.4163,0.4848,0.3878,0.4317,-0.0286,-0.0432,-0.0149,supported
+maximal tests only,vo2peak_rel,348,316,6.4312,6.0880,8.1389,5.7345,5.4278,5.4688,4.8644,5.2770,-0.5634,-0.8351,-0.2948,supported
+maximal tests only,vo2peak_abs,348,316,0.5146,0.4522,0.6099,0.4203,0.4013,0.4827,0.3632,0.3765,-0.0381,-0.0558,-0.0196,supported
+first test per participant,vo2peak_rel,553,553,6.7249,6.5425,8.8425,6.1384,5.5873,5.6449,5.0434,5.4510,-0.5439,-0.7754,-0.3281,supported
+first test per participant,vo2peak_abs,553,553,0.5617,0.4919,0.6660,0.4656,0.4201,0.5150,0.3809,0.4054,-0.0392,-0.0559,-0.0236,supported
+ramp protocol,vo2peak_rel,419,362,6.6480,6.6195,9.1447,5.8571,5.5231,5.4778,5.0548,5.6384,-0.4683,-0.7318,-0.1979,supported
+ramp protocol,vo2peak_abs,419,362,0.5838,0.5059,0.6979,0.4623,0.4245,0.5198,0.3864,0.4154,-0.0381,-0.0583,-0.0172,supported
+step protocol,vo2peak_rel,212,193,6.6128,6.1486,8.3394,6.2448,5.6263,6.1480,5.2993,6.2767,-0.3271,-0.5760,-0.0825,supported
+step protocol,vo2peak_abs,212,193,0.5077,0.4465,0.6102,0.4461,0.4055,0.4922,0.3871,0.4721,-0.0184,-0.0332,-0.0040,supported

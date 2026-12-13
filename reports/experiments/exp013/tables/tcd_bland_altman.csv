@@ -1,0 +1,5 @@
+target,model,n,bias,sd,loa_lo,loa_hi
+vo2peak_abs,ridge_DS_stage_ext,157,-3.6845,0.5035,-4.6714,-2.6976
+vo2peak_abs,ridge_D_stage,157,-5.0439,0.5997,-6.2194,-3.8685
+vo2peak_rel,ridge_DS_stage_ext,157,-40.3987,6.8655,-53.8550,-26.9424
+vo2peak_rel,ridge_D_stage,157,-60.5941,7.9265,-76.1301,-45.0582

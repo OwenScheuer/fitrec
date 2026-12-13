@@ -1,0 +1,7 @@
+test,n,p01,p25,median,p75,p99
+meta distance / GPS km (workouts),245601,0.852,1.002,1.006,1.014,65.154
+meta distance / GPS km (athlete medians),1101,0.99,1.004,1.007,1.01,1.468
+integral of speed over hours / GPS km (workouts),47682,0.762,1.006,1.02,1.052,211.861
+integral of speed over hours / GPS km (athlete medians),897,0.862,1.007,1.017,1.032,10.655
+HR span / meta duration in seconds (workouts),246114,0.978,1.0,1.002,1.067,4.243
+meta ascent / raw altitude gain (workouts),177421,0.149,0.482,0.763,1.001,1.308

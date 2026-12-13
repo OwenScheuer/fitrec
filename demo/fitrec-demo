@@ -1,0 +1,4 @@
+#!/bin/sh
+# FitRec demonstration: real inference in the terminal, then the dashboard. See demo/README.md.
+cd "$(dirname "$0")/.." || exit 1
+exec .venv/bin/python demo/present.py "$@"

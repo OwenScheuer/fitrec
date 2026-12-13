@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Try my heart-rate model on your runs · Owen Scheuer</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 24px 12px; }
+header { display: flex; align-items: flex-end; gap: 20px; padding-bottom: 12px; }
+header .grow { flex: 1; }
+.back { font-size: 13px; color: var(--ink3); text-decoration: none; display: inline-block; margin-bottom: 4px; }
+.back:hover { color: var(--accent); }
+.runs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
+.runs button { flex: none; height: 44px; border-radius: 12px; padding: 0 14px; flex-direction: column; align-items: flex-start;
+  justify-content: center; gap: 2px; background: transparent; }
+.runs button .d { font-size: 13px; font-weight: 600; } .runs button .s { font-size: 11px; color: var(--ink3); font-weight: 500; }
+.runs button.on { background: #2c2c2f; border-color: #48484a; }
+.unused { font-size: 13px; color: var(--ink3); padding: 0 0 12px; }
+.unused summary { cursor: pointer; } .unused li { margin: 4px 0; } .unused ul { margin: 6px 0 0; padding-left: 18px; }
+.readouts { display: flex; gap: 40px; align-items: flex-end; padding: 12px 8px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.readouts .spacer { flex: 1; }
+.ro.hr .v { color: var(--hr); } .ro.accent .v { color: var(--accent); } .ro.dim .v { color: var(--ink2); }
+#c_hr { height: 340px; margin-top: 8px; } #c_spd { height: 110px; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 8px; border-top: 1px solid var(--rule); }
+.clock { font: 500 13px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; color: var(--ink2); min-width: 110px; text-align: right; }
+.note { font-size: 11px; color: var(--ink4); padding: 6px 8px; line-height: 1.4; }
+@media (max-width: 760px) {
+  .readouts { flex-wrap: wrap; gap: 16px 24px; } .readouts .spacer { display: none; }
+  .v { font-size: 26px; } #c_hr { height: 260px; } .seg { display: none; } .clock { min-width: 0; }
+}
+</style></head>
+<body>
+<div class="dropveil">Drop .fit files to add them</div>
+<input type="file" id="pick" accept=".fit" multiple>
+
+<section id="empty" class="empty">
+  <a class="back" href="/projects/fitrec" style="margin-bottom:24px">Heart-rate research</a>
+  <h1>See my heart-rate model on your runs</h1>
+  <p>Drop two or more Garmin <b>.fit</b> files from the last six months. The earlier runs teach the model how your heart responds; it then predicts the latest one.</p>
+  <label class="btn primary" for="pick">Choose .fit files</label>
+  <div class="private" style="margin-top:12px">Everything runs in this browser. Your files are never uploaded.</div>
+  <div class="how">On Garmin Connect: open a run, click the gear, then Export Original.<br>The download is a .zip; the .fit file is inside.</div>
+  <div id="err" class="error"></div>
+</section>
+
+<div id="app" class="wrap" hidden>
+  <header>
+    <div class="grow"><a class="back" href="/projects/fitrec">Heart-rate research</a><h1>Your runs</h1><div class="meta" id="sum"></div></div>
+    <label class="btn" for="pick">Add files</label>
+  </header>
+  <div class="runs" id="runs"></div>
+  <details class="unused" id="unused" hidden><summary></summary><ul></ul></details>
+  <div class="readouts">
+    <div class="ro hr"><div class="k">Your heart rate</div><div class="v" id="r_hr">–<small>bpm</small></div></div>
+    <div class="ro accent"><div class="k">Personalised prediction</div><div class="v" id="r_pred">–<small>bpm</small></div></div>
+    <div class="spacer"></div>
+    <div class="ro dim"><div class="k">Population model, off by</div><div class="v" id="r_mb">–<small>bpm</small></div><div class="sub">average so far</div></div>
+    <div class="ro dim"><div class="k">Personalised, off by</div><div class="v" id="r_mp">–<small>bpm</small></div><div class="sub">average so far</div></div>
+    <div class="ro"><div class="k">Error cut</div><div class="v" id="r_red">–<small>%</small></div><div class="sub">this run only</div></div>
+  </div>
+  <canvas id="c_hr"></canvas>
+  <canvas id="c_spd"></canvas>
+  <div class="bar">
+    <button id="play" class="primary" style="min-width:84px">Play</button>
+    <div class="seg" id="speeds"></div>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in run">
+    <div class="clock" id="clock">0:00</div>
+  </div>
+  <div class="note" id="note"></div>
+</div>
+
+<script type="module">
+import { analyse, readFiles, fixtureRuns, wireDrop, fmt } from "./core.js";
+import { lineChart, indexAt, hrRange } from "./chart.js";
+const $ = (id) => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let all = [], state = null, sel = null, t = 0, playing = false, last = null, speed = 60;
+
+async function add(runs) {
+  all = [...all, ...runs];
+  try { state = await analyse(all); } catch (e) { $("err").textContent = e.message; return; }
+  render();
+}
+function render() {
+  const { rows, predicted } = state;
+  const unused = rows.filter((r) => r.status === "rejected");
+  if (!predicted.length) {
+    $("empty").hidden = false; $("app").hidden = true;
+    const ok = rows.filter((r) => r.status === "history").length;
+    $("err").textContent = rows.length ? (ok ? `${ok} usable run so far. Add an earlier or later run from the same six months.` :
+      `None of these runs can be used: ${unused.map((r) => r.why).join("; ")}.`) : "";
+    return;
+  }
+  $("empty").hidden = true; $("app").hidden = false;
+  $("sum").textContent = `${predicted.length} run${predicted.length > 1 ? "s" : ""} predicted in ${Math.round(state.ms)} ms, on this device`;
+  $("runs").replaceChildren(...predicted.map((r) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="d">${fmt.date(r.start)}</span><span class="s">${fmt.km(r.summary?.distance_km)} · ${fmt.dur(r.span)}</span>`;
+    b.onpointerdown = () => choose(r);
+    return b;
+  }));
+  $("unused").hidden = !unused.length;
+  $("unused").querySelector("summary").textContent = `${unused.length} not used`;
+  $("unused").querySelector("ul").replaceChildren(...unused.map((r) => Object.assign(document.createElement("li"),
+    { textContent: `${r.start ? fmt.date(r.start) : r.name}: ${r.why}` })));
+  choose(predicted.find((r) => r.id === sel?.id) ?? predicted[0]);
+}
+function choose(r) {
+  sel = r; t = 0;
+  [...$("runs").children].forEach((b, i) => b.classList.toggle("on", state.predicted[i] === r));
+  $("note").textContent = `Predicted from ${r.pred.prior_runs} earlier run${r.pred.prior_runs > 1 ? "s" : ""} of yours. ` +
+    `This run's heart rate is never shown to the model. One run is an anecdote: across 78 held-out athletes the average was 14.05 bpm (population) vs 7.14 (personalised).`;
+  setPlaying(!reduce); draw();
+}
+function draw() {
+  const p = sel.pred, x = p.t, end = x.at(-1);
+  t = Math.min(t, end);
+  const i = indexAt(x, t);
+  lineChart($("c_hr"), { x, upTo: t, cursor: playing || t < end ? t : null, yRange: hrRange(p), yLabel: "Heart rate (bpm)", lines: [
+    { y: p.population, color: getVar("--base"), width: 1.6, dash: [5, 4], label: "Population" },
+    { y: p.personalised, color: getVar("--accent"), width: 2.4, label: "Personalised" },
+    { y: p.hr, color: getVar("--hr"), width: 2, label: "You" }] });
+  const sp = p.speed.filter(Number.isFinite);
+  lineChart($("c_spd"), { x, upTo: t, cursor: playing || t < end ? t : null, yRange: [0, Math.max(...sp) * 1.25], yLabel: "km/h",
+    xLabel: "Minutes", fill: "rgba(48,209,88,0.08)", lines: [{ y: p.speed, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
+  const has = i >= 0;
+  $("r_hr").firstChild.textContent = has ? Math.round(p.hr[i]) : "–";
+  $("r_pred").firstChild.textContent = has ? Math.round(p.personalised[i]) : "–";
+  const mb = has ? sel.running.population[i] : NaN, mp = has ? sel.running.personalised[i] : NaN;
+  $("r_mb").firstChild.textContent = fmt.bpm(mb); $("r_mp").firstChild.textContent = fmt.bpm(mp);
+  $("r_red").firstChild.textContent = Number.isFinite(mb) && mb > 0 ? Math.round((1 - mp / mb) * 100) : "–";
+  $("scrub").value = Math.round((t / end) * 1000);
+  $("clock").textContent = `${clock(t)} / ${clock(end)}`;
+  $("play").textContent = playing ? "Pause" : (t >= end ? "Replay" : "Play");
+}
+const clock = (m) => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, "0")}`;
+const getVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setPlaying(v) {
+  playing = v; last = null;
+  $("play").textContent = playing ? "Pause" : (t >= sel.pred.t.at(-1) ? "Replay" : "Play");
+  if (playing) requestAnimationFrame(tick);
+  if (!playing && reduce) { t = sel.pred.t.at(-1); }
+}
+function tick(now) {
+  if (!playing) return;
+  if (last != null) t += ((now - last) / 1000) * speed / 60;
+  last = now;
+  if (t >= sel.pred.t.at(-1)) { t = sel.pred.t.at(-1); draw(); setPlaying(false); return; }
+  draw(); requestAnimationFrame(tick);
+}
+$("play").onpointerdown = () => { if (t >= sel.pred.t.at(-1)) t = 0; setPlaying(!playing); };
+$("scrub").oninput = () => { setPlaying(false); t = ($("scrub").value / 1000) * sel.pred.t.at(-1); draw(); };
+[30, 60, 120].forEach((s) => { const b = document.createElement("button"); b.textContent = `${s}×`; b.className = s === speed ? "on" : "";
+  b.onpointerdown = () => { speed = s; [...$("speeds").children].forEach((x) => x.classList.toggle("on", x === b)); }; $("speeds").append(b); });
+addEventListener("resize", () => sel && draw());
+wireDrop(document.body, $("pick"), async (files) => add(await readFiles(files)));
+const fx = new URLSearchParams(location.search).get("fixture");
+if (fx) add(await fixtureRuns(fx));
+</script>
+</body></html>

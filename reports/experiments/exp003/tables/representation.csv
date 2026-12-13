@@ -1,0 +1,5 @@
+comparison,pearson_r_athletes,athletes
+C probe HR at 10 km/h vs static offset,0.8864822182915891,442
+C probe slope (bpm per km/h) vs D personal speed coefficient,0.31550193427980383,442
+SD across athletes of C probe slope (bpm per km/h),1.1918270587921143,442
+SD across athletes of D speed coefficient (bpm per km/h),1.043442250644066,442

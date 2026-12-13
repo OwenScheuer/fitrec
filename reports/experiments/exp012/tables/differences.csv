@@ -1,0 +1,13 @@
+target,model,versus,mae_diff,lo,hi,verdict
+vo2peak_rel,ridge_DS_fitrec,ridge_DS_inhouse,-0.0061,-0.0322,0.0213,not supported
+vo2peak_rel,ridge_DS_fitrec,ridge_DS,0.0034,-0.0133,0.0202,not supported
+vo2peak_rel,ridge_DS_fitrec,ridge_DS_random,-0.0016,-0.0569,0.0505,not supported
+vo2peak_rel,ridge_D_fitrec,ridge_D_inhouse,-0.0560,-0.0979,-0.0126,supported
+vo2peak_rel,ridge_DS_inhouse,ridge_DS,0.0095,-0.0149,0.0323,not supported
+vo2peak_rel,ridge_D_fitrec,ridge_D,-0.3179,-0.4808,-0.1592,supported
+vo2peak_abs,ridge_DS_fitrec,ridge_DS_inhouse,-0.0013,-0.0034,0.0008,not supported
+vo2peak_abs,ridge_DS_fitrec,ridge_DS,-0.0008,-0.0027,0.0010,not supported
+vo2peak_abs,ridge_DS_fitrec,ridge_DS_random,-0.0014,-0.0055,0.0026,not supported
+vo2peak_abs,ridge_D_fitrec,ridge_D_inhouse,-0.0040,-0.0069,-0.0009,supported
+vo2peak_abs,ridge_DS_inhouse,ridge_DS,0.0005,-0.0011,0.0021,not supported
+vo2peak_abs,ridge_D_fitrec,ridge_D,-0.0261,-0.0378,-0.0145,supported

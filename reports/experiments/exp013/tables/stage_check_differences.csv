@@ -1,0 +1,13 @@
+target,model,versus,mae_diff,lo,hi,verdict,subset
+vo2peak_rel,ridge_DS_stage,ridge_D,-0.5520,-0.7698,-0.3370,supported,stage-eligible development tests
+vo2peak_rel,ridge_DS_stage,ridge_DS,-0.0137,-0.1003,0.0755,not supported,stage-eligible development tests
+vo2peak_rel,ridge_DS,ridge_D,-0.5383,-0.7614,-0.3234,supported,stage-eligible development tests
+vo2peak_abs,ridge_DS_stage,ridge_D,-0.0415,-0.0572,-0.0259,supported,stage-eligible development tests
+vo2peak_abs,ridge_DS_stage,ridge_DS,-0.0024,-0.0089,0.0043,not supported,stage-eligible development tests
+vo2peak_abs,ridge_DS,ridge_D,-0.0390,-0.0549,-0.0235,supported,stage-eligible development tests
+vo2peak_rel,ridge_DS_stage,ridge_D,-0.3037,-0.5993,-0.0324,supported,step protocol only
+vo2peak_rel,ridge_DS_stage,ridge_DS,0.0402,-0.0767,0.1466,not supported,step protocol only
+vo2peak_rel,ridge_DS,ridge_D,-0.3439,-0.6377,-0.0620,supported,step protocol only
+vo2peak_abs,ridge_DS_stage,ridge_D,-0.0232,-0.0430,-0.0049,supported,step protocol only
+vo2peak_abs,ridge_DS_stage,ridge_DS,-0.0016,-0.0081,0.0045,not supported,step protocol only
+vo2peak_abs,ridge_DS,ridge_D,-0.0216,-0.0415,-0.0033,supported,step protocol only

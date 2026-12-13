@@ -1,0 +1,12 @@
+field,missing_all,missing_all_pct,missing_run_pct
+HR: speed sequence,203360,80.4,81.2
+Meta: distance,261,0.1,0.0
+Meta: duration,5,0.0,0.0
+Meta: ascent,501,0.2,0.2
+Meta: descent,509,0.2,0.2
+Meta: calories,757,0.3,0.2
+Meta: hydration,252892,99.9,100.0
+Meta: weather (any),58441,23.1,21.8
+Meta: temperature,208321,82.3,80.9
+Meta: humidity,208321,82.3,80.9
+Meta: wind speed,208321,82.3,80.9

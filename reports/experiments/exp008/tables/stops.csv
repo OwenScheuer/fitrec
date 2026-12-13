@@ -1,0 +1,5 @@
+model,seed,stop,cap,leaves
+MLP_feat_h64_short,61.0,11,30,
+MLP_feat_h64_short,62.0,7,30,
+MLP_feat_h64_short,63.0,8,30,
+GBM,,540,1000,31.0

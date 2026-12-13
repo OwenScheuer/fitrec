@@ -1,0 +1,2 @@
+targets,athletes,model_mae,base_mae,difference,ci_low,ci_high,share_athletes_better,verdict,cv_difference,cv_ci_low,cv_ci_high
+5149,78,7.139371290719719,7.438320791393637,-0.2989495006739178,-0.6257388962421718,-0.08503463833270954,0.7435897435897436,replicated,-0.168,-0.21,-0.13

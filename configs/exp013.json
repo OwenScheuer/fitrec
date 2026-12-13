@@ -1,0 +1,94 @@
+{
+  "_note": "Experiment 013 (Phase 2): the one-time confirmatory evaluation on the sealed Malaga internal test set and TCD. Protocol approved 2026-11-10 with four adjustments (section 12 of docs/phase2/exp013_preregistration.md); neither sealed set opened when frozen. Confirmatory comparisons: Malaga internal, ridge_DS (Exp 010) vs ridge_D, both fitted on all 631 development tests; TCD, ridge_DS_stage_ext (demographics + hr_slope_stage, speed_at_cutoff_stage, protocol_ramp; hr_start dropped because TCD resting HR and Malaga start-of-test HR are different measurements) vs ridge_D_stage, both fitted on the 572 stage-eligible development tests. Every fitted quantity uses Malaga development participants only; parameters are frozen in configs/exp013_frozen_models.json with its SHA-256. Primary metric: participant-mean MAE of relative VO2 peak, paired 95% participant-bootstrap interval; supported if it lies below 0. Two separately reported primary comparisons, no multiplicity correction. Exp 011 and 012 findings are exploratory and not part of the confirmatory models.",
+  "experiment": {
+    "seed": 13,
+    "bootstrap_reps": 2000,
+    "dev_folds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "targets": [
+      "vo2peak_rel",
+      "vo2peak_abs"
+    ],
+    "primary_target": "vo2peak_rel",
+    "primary_comparison": [
+      "ridge_DS",
+      "ridge_D"
+    ],
+    "demographics": [
+      "age",
+      "sex_female",
+      "weight",
+      "height"
+    ],
+    "submaximal": [
+      "hr_start",
+      "hr_slope",
+      "speed_at_cutoff",
+      "protocol_ramp"
+    ],
+    "stage_submaximal": [
+      "hr_start",
+      "hr_slope_stage",
+      "speed_at_cutoff_stage",
+      "protocol_ramp"
+    ],
+    "ridge_alphas": [
+      0.001,
+      0.00316,
+      0.01,
+      0.0316,
+      0.1,
+      0.316,
+      1.0,
+      3.16,
+      10.0,
+      31.6,
+      100.0,
+      316.0,
+      1000.0
+    ],
+    "inner_folds": 4,
+    "inner_scoring": "neg_mean_squared_error"
+  },
+  "stage_check": {
+    "stage_width_kmh": 1.0,
+    "stage_final_share": 0.3333333333333333,
+    "min_input_stages": 2,
+    "cutoff_share": 0.85,
+    "running_speed_kmh": 6.5,
+    "comparisons": [
+      [
+        "ridge_DS_stage",
+        "ridge_D"
+      ],
+      [
+        "ridge_DS_stage",
+        "ridge_DS"
+      ],
+      [
+        "ridge_DS",
+        "ridge_D"
+      ]
+    ],
+    "sensitivity": [
+      "step protocol only"
+    ]
+  },
+  "external_model": {
+    "name": "ridge_DS_stage_ext",
+    "comparator": "ridge_D_stage",
+    "features": [
+      "hr_slope_stage",
+      "speed_at_cutoff_stage",
+      "protocol_ramp"
+    ],
+    "train": "stage-eligible Malaga development tests (1 km/h pseudo-stages)",
+    "tcd_protocol_ramp": 0.0,
+    "tcd_label": "Data_Summary.xlsx column vo2max; unit rule: median 20-100 -> mL/kg/min, 1-8 -> L/min divided by mass, else stop"
+  }
+}

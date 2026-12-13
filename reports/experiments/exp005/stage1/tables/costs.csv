@@ -1,0 +1,7 @@
+model,stage,seconds
+B_fs,tune,71.61076855659485
+GBM,train+tune,1673.4782526493073
+GBM_fs,train+tune,1503.4440522193909
+GBM_tok,train+tune,1683.7209041118622
+all,predict (own history),51.31342673301697
+trees,loaded from cache,0.0

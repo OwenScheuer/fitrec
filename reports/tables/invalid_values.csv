@@ -1,0 +1,18 @@
+check,workouts,pct
+HR: any sample of 0,1280,0.506
+HR: any sample below 30,1469,0.581
+HR: any sample above 230,2764,1.092
+"GPS: any (0, 0) coordinate",113,0.045
+GPS: any invalid coordinate,113,0.045
+GPS: any jump segment,14520,5.739
+Altitude: any sample out of bounds,295,0.117
+Altitude: flat trace,1439,0.569
+Meta: negative distance,1,0.0
+Meta: zero distance,200,0.079
+Meta: duration of 0,2,0.001
+Meta: duration over one week,121,0.048
+"Meta: ascent over 20,000 (sentinel-like)",40,0.016
+Meta: ascent of 0,35048,13.852
+Timestamps: any negative interval,177,0.07
+Timestamps: any repeated second,28261,11.169
+Timestamps: outside 2007-2018,35,0.014

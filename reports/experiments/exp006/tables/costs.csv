@@ -1,0 +1,11 @@
+model,stage,seconds
+MLP_feat,features,38.57981896400452
+MLP_feat,loaded from cache,0.0001327991485595703
+MLP_feat,train,595.745777130127
+NN_fixed,loaded from cache,0.00028896331787109375
+NN_fixed,train,479.79110836982727
+NN_res,features,26.4600727558136
+NN_res,loaded from cache,0.00023698806762695312
+NN_res,train,480.15487909317017
+all,predict (e5),137.91407704353333
+all,predict (v2),471.89911246299744

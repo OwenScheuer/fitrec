@@ -1,0 +1,17 @@
+{
+  "_note": "Experiment 007. Written before any Exp 007 result was seen; committed before the full run. Question: which single model goes to the held-out test set (Exp 008)? Training split only; the test set is not read. Candidates are fixed here: GBM (Exp 004's features; leaves x min_samples_leaf grid), MLP_feat and NN_res (Exp 006; hidden width x training length grid), each network as a single seed and as a 3-seed ensemble. Inside every split the iteration or epoch count is early-stopped on the validation fold v = (f + 1) mod 5, as in Exp 004-006. Selection rule (pre-registered): score = athlete-mean HR MAE on the frozen v2 validation targets pooled over the five splits (every athlete is a validation athlete in exactly one split); a single-seed candidate scores the mean of its three seeds' scores, an ensemble scores the mean prediction of the three seeds. Every candidate within margin_bpm of the lowest score is eligible, and the simplest eligible one is chosen, ordered by: (1) single model before seed ensemble; (2) GBM, then MLP_feat, then NN_res; (3) smaller capacity (leaves or hidden width); (4) GBM: larger min_samples_leaf first, networks: short before long training. The 0.02 bpm margin is the seed-to-seed spread of single networks in Exp 006 (0.02-0.04 bpm). Outer-fold results are reported for every candidate but play no part in the choice. Secondary, not used for the choice: the same rule applied per split on that split's validation fold only, scored on its outer fold (an estimate of the selection procedure itself); the chosen model against Exp 004's GBM on v2, on Exp 005's early-history cohort (e5-v1) and outside the athlete's usual speed range. Hidden 64 with short training is exactly Exp 006's MLP_feat and NN_res (same seeds), loaded from Exp 006's cache.",
+  "experiment": {
+    "seed": 7,
+    "bootstrap_reps": 2000,
+    "nn_seeds": [61, 62, 63],
+    "margin_bpm": 0.02,
+    "gbm_leaves": [15, 31, 63],
+    "gbm_min_samples_leaf": [400, 100],
+    "hidden": [64, 256],
+    "mlp_lengths": {"short": [3, 30], "long": [6, 60]},
+    "nn_res_lengths": {"short": [4, 40], "long": [8, 80]},
+    "exp003_config": "configs/exp003.json",
+    "exp004_config": "configs/exp004.json",
+    "exp005_config": "configs/exp005.json"
+  }
+}

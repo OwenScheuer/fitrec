@@ -1,0 +1,11 @@
+model,targets_mae_over_25,targets_mae_over_15
+population_ridge,2002,8364
+static,461,2786
+decay60,434,2610
+D,367,2001
+A,345,1624
+B,341,1592
+GBM_ctx,1441,6612
+GBM_tok,311,1373
+GBM,301,1253
+NN,339,1333

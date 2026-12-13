@@ -1,0 +1,6 @@
+fold,val_fold,targets,athletes,few_shot_val_targets,long_targets,B_fs_params,GBM_tok_trees,GBM_trees,GBM_fs_trees,GBM_tok_leaves,GBM_leaves,GBM_fs_leaves,donors_same_athlete,max_abs_diff_exp004_GBM_tok,max_abs_diff_exp004_GBM,seconds
+0,1,1626,119,449,776,"{'decay_days': 120.0, 'route_weight': 3.0, 'bandwidths': (0.5, 1.0, 1.5), 'kappa': 0.0625}",780,260,400,31,31,31,0,0.0,0.0,145.7
+1,2,1579,117,446,796,"{'decay_days': 120.0, 'route_weight': 3.0, 'bandwidths': (1.0, 1.0, 1.5), 'kappa': 0.0625}",700,480,680,31,31,31,0,0.0,0.0,1412.2
+2,3,1545,114,430,754,"{'decay_days': 120.0, 'route_weight': 30.0, 'bandwidths': (0.5, 1.0, 1.5), 'kappa': 0.0625}",980,240,140,31,127,31,0,0.0,0.0,1271.7
+3,4,1562,112,482,807,"{'decay_days': 120.0, 'route_weight': 3.0, 'bandwidths': (0.5, 1.0, 1.5), 'kappa': 0.0625}",280,340,180,127,31,31,0,0.0,0.0,1263.6
+4,0,1670,118,488,821,"{'decay_days': 60.0, 'route_weight': 3.0, 'bandwidths': (0.5, 1.0, 1.5), 'kappa': 0.0625}",380,700,80,127,31,127,0,0.0,0.0,1301.9

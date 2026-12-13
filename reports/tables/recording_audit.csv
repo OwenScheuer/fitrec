@@ -1,0 +1,5 @@
+relation,pairs,account_pairs,same_link_group,below_threshold,cross_test,cross_folds,crossing_both_usable_runs,crossing_either_eligible
+identical,427,7,427,0,0,0,0,0
+near_identical,208,5,208,0,0,0,0,0
+together,612,85,547,65,9,45,24,9
+colocated,2255,1400,582,1673,540,854,965,300

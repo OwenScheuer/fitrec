@@ -1,0 +1,7 @@
+feature,missing_share
+hr_start,0.0000
+hr_slope,0.0016
+speed_at_cutoff,0.0000
+protocol_ramp,0.0000
+acsm_rel,0.0063
+acsm_rel_8kmh,0.0761

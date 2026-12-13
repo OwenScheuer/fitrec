@@ -1,0 +1,8 @@
+feature,tcd_median,development_median,ok
+age,29.5838,28.2000,True
+sex_female,0.0000,0.0000,True
+weight,66.6000,74.2000,True
+height,176.0000,176.0000,True
+hr_slope_stage,8.0143,8.2013,True
+speed_at_cutoff_stage,14.5097,11.6446,True
+protocol_ramp,0.0000,1.0000,True

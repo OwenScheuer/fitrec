@@ -1,0 +1,11 @@
+{
+  "_note": "Experiment 006. Written before any Exp 006 result was seen. Question: is the trees' advantage over the network (Exp 004: GBM beats NN by 0.11 bpm; Exp 005: trees ahead on few shots) missing information or architecture? NN_res is Exp 003's network with GBM's five per-sample matching inputs (decayed_offset, A/B estimate and support) added to the sample inputs; NN_fixed is the same network, training rows, fixed history mask (GBM's own augmentation draw) and seeds without them; MLP_feat is a plain MLP on GBM's exact feature matrix and training samples. Pre-registered, on the frozen v2 targets of Exp 004 (athlete-mean MAE, seed mean over 3 seeds, paired 95% link-group bootstrap): H1 information helps the network if NN_res - NN_fixed has its interval below 0. H2 the gap to the trees is information if additionally NN_res - GBM has an interval that includes 0 or lies below 0; if its interval lies above 0 the gap persists and architecture or training contributes. Secondary: MLP_feat - GBM (learner with identical inputs), and NN_res - strongest conventional on Exp 005's 1-3 prior cohort (e5-v1). Trees are Exp 005's cached GBM_tok, GBM and GBM_fs, which reproduce Exp 004 per target.",
+  "experiment": {
+    "seed": 6,
+    "bootstrap_reps": 2000,
+    "nn_seeds": [61, 62, 63],
+    "exp003_config": "configs/exp003.json",
+    "exp004_config": "configs/exp004.json",
+    "exp005_config": "configs/exp005.json"
+  }
+}

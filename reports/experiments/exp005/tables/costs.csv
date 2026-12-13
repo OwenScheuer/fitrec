@@ -1,0 +1,10 @@
+model,stage,seconds
+GBM,train+tune,2300.4182526493073
+GBM_fs,train+tune,2088.0640522193908
+GBM_tok,train+tune,2249.7909041118623
+FS,train,486.95866537094116
+FS_long,train,736.9334633350372
+NN_fs,train,387.10053181648254
+NN_fs_long,train,737.2030985355377
+B_fs,tune,65.58250403404236
+all,predict (own history),52.206937074661255

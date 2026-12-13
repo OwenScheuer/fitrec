@@ -1,0 +1,15 @@
+target,model,versus,mae_diff,lo,hi,verdict
+vo2peak_rel,ridge_DS,ridge_D,-0.5507,-0.7744,-0.3431,supported
+vo2peak_rel,ridge_DS,acsm_cal,-1.0746,-1.3804,-0.7654,supported
+vo2peak_rel,gbm_DS,ridge_DS,0.4072,0.1534,0.6575,reversed
+vo2peak_rel,ridge_S,ridge_D,0.0400,-0.3090,0.3733,not supported
+vo2peak_rel,acsm,mean,2.0762,1.4153,2.6991,reversed
+vo2peak_rel,acsm_8kmh,acsm,1.0075,0.4889,1.5238,reversed
+vo2peak_rel,acsm_cal_8kmh,acsm_cal,0.0086,-0.1528,0.1672,not supported
+vo2peak_abs,ridge_DS,ridge_D,-0.0396,-0.0555,-0.0243,supported
+vo2peak_abs,ridge_DS,acsm_cal,-0.0815,-0.1058,-0.0576,supported
+vo2peak_abs,gbm_DS,ridge_DS,0.0163,-0.0011,0.0336,not supported
+vo2peak_abs,ridge_S,ridge_D,0.0898,0.0558,0.1219,reversed
+vo2peak_abs,acsm,mean,0.1087,0.0516,0.1649,reversed
+vo2peak_abs,acsm_8kmh,acsm,0.0902,0.0543,0.1262,reversed
+vo2peak_abs,acsm_cal_8kmh,acsm_cal,0.0067,-0.0083,0.0218,not supported

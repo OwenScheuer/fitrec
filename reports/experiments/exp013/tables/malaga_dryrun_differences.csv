@@ -1,0 +1,5 @@
+target,model,versus,mae_diff,lo,hi,verdict
+vo2peak_rel,ridge_DS,ridge_D,-0.6122,-1.0118,-0.2082,supported
+vo2peak_rel,ridge_DS,acsm_cal,-1.0238,-1.7494,-0.3337,supported
+vo2peak_abs,ridge_DS,ridge_D,-0.0437,-0.0723,-0.0157,supported
+vo2peak_abs,ridge_DS,acsm_cal,-0.0786,-0.1274,-0.0286,supported

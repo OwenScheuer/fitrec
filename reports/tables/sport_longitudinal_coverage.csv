@@ -1,0 +1,49 @@
+sport,athletes,median_workouts_per_athlete,median_span_days,athletes_span_6mo,athletes_continuous_6mo,median_gap_days
+run,847,75.0,684.0,691,512,3.0
+bike,782,53.0,632.9,613,413,3.3
+mountain bike,334,9.0,386.9,209,85,7.4
+bike (transport),245,5.0,97.1,100,31,3.3
+walk,190,3.0,61.0,81,19,14.3
+indoor cycling,170,3.0,76.4,66,16,8.4
+core stability training,121,2.0,3.0,28,4,13.0
+hiking,88,2.0,4.9,33,0,37.3
+cross-country skiing,65,4.0,98.0,31,0,3.6
+fitness walking,46,2.0,3.0,12,3,14.5
+orienteering,44,7.0,259.0,24,9,7.0
+skate,32,1.5,1.6,9,1,4.3
+weight training,31,1.0,0.0,5,0,9.7
+circuit training,29,3.0,30.5,11,0,14.0
+elliptical,24,1.0,0.0,4,0,24.4
+downhill skiing,23,2.0,3.0,5,0,1.5
+kayaking,21,3.0,33.9,8,1,3.6
+treadmill running,18,2.0,1.9,3,0,29.2
+roller skiing,18,5.0,282.2,10,1,7.8
+rowing,16,3.0,72.9,7,1,13.0
+soccer,13,2.0,3.0,2,1,4.0
+gymnastics,12,1.5,0.5,2,1,4.3
+swimming,11,1.0,0.0,1,0,6.2
+aerobics,11,1.0,0.0,0,0,8.5
+snowshoeing,7,3.0,14.0,2,0,4.5
+yoga,6,1.0,0.0,1,1,21.0
+horseback riding,6,2.0,8.4,0,0,10.5
+golf,5,1.0,0.0,0,0,3.6
+tennis,4,1.5,1.0,1,0,25.5
+badminton,4,1.5,3.5,1,0,11.4
+stair climing,4,1.5,14.4,1,0,207.2
+snowboarding,3,2.0,0.9,0,0,11.0
+pilates,3,1.0,0.0,0,0,7.8
+martial arts,3,1.0,0.0,1,0,287.1
+climbing,3,2.0,1.0,0,0,4.4
+sailing,2,1.0,0.0,0,0,
+basketball,2,5.5,154.0,1,0,14.0
+rugby,2,3.0,27.6,0,0,13.8
+treadmill walking,1,1.0,0.0,0,0,
+windsurfing,1,1.0,0.0,0,0,
+wheelchair,1,1.0,0.0,0,0,
+beach volleyball,1,1.0,0.0,0,0,
+kite surfing,1,1.0,0.0,0,0,
+skateboarding,1,1.0,0.0,0,0,
+step counter,1,1.0,0.0,0,0,
+squash,1,1.0,0.0,0,0,
+scuba diving,1,1.0,0.0,0,0,
+table tennis,1,5.0,27.0,0,0,7.0

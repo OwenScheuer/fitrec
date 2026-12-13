@@ -1,0 +1,6 @@
+step,removed_tests,tests,participants
+all tests,0,284,179
+excluded: identity_unknown,1,283,178
+excluded: minor,17,266,170
+excluded: cutoff_not_reached,0,266,170
+excluded: few_stages,26,240,158

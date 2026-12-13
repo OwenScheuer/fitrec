@@ -1,0 +1,148 @@
+{
+  "experiment": {
+    "seed": 4,
+    "bootstrap_reps": 2000,
+    "history_bins": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        6,
+        10
+      ]
+    ],
+    "a_speed_edges": [
+      6.0,
+      6.5,
+      7.0,
+      7.5,
+      8.0,
+      8.5,
+      9.0,
+      9.5,
+      10.0,
+      10.5,
+      11.0,
+      11.5,
+      12.0,
+      12.5,
+      13.0,
+      13.5,
+      14.0,
+      14.5,
+      15.0,
+      15.5,
+      16.0,
+      16.5,
+      17.0
+    ],
+    "a_decay_days": [
+      30.0,
+      60.0,
+      120.0
+    ],
+    "a_speed_bandwidths": [
+      0.0,
+      0.5,
+      1.0,
+      2.0,
+      4.0
+    ],
+    "a_kappas": [
+      0.0625,
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "b_speed_edges": [
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0,
+      13.0,
+      14.0,
+      15.0,
+      16.0,
+      17.0
+    ],
+    "b_grade_edges": [
+      -0.04,
+      -0.015,
+      0.015,
+      0.04
+    ],
+    "b_elapsed_edges": [
+      5.0,
+      10.0,
+      20.0,
+      30.0,
+      45.0,
+      60.0
+    ],
+    "b_decay_days": [
+      30.0,
+      60.0,
+      120.0
+    ],
+    "b_route_weights": [
+      1.0,
+      3.0,
+      10.0,
+      30.0
+    ],
+    "b_speed_bandwidths": [
+      0.0,
+      0.25,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "b_grade_bandwidths": [
+      0.0,
+      1.0,
+      2.0
+    ],
+    "b_elapsed_bandwidths": [
+      0.5,
+      1.5,
+      3.0
+    ],
+    "b_kappas": [
+      0.0625,
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "exp003_config": "configs/exp003.json"
+  },
+  "boost": {
+    "learning_rate": 0.1,
+    "max_leaf_nodes": [
+      31,
+      127
+    ],
+    "min_samples_leaf": 100,
+    "l2_regularization": 1.0,
+    "max_iter": 1000,
+    "eval_every": 20,
+    "samples_per_workout": 64,
+    "token_decay_days": 60.0
+  },
+  "_note": "Grids declared before any full run. A fold-0 debug run (14 min) selected settings at grid edges: kappa 0.25 for A and B, B's smallest speed and largest grade/elapsed bandwidths, and 500 of 500 trees for GBM_tok. Edge optima mean under-tuned baselines, so before the full run kappa, bandwidth and tree grids were widened (the rule applied to Exp 003's D). Selection still uses only the validation fold; fold 0's outer results had been seen. The NN is unchanged and was not retuned."
+}

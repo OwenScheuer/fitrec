@@ -1,0 +1,6 @@
+check,workouts,p05,median,p95
+HR span / metadata duration (time unit: seconds if ~1),39018,0.9992,1.0001,1.0617
+Median sampling interval per workout (s),39018,3.0,6.0,10.0
+Raw speed field / GPS segment speed (speed unit: km/h if ~1),8081,0.9969,1.0072,1.0188
+Time-weighted mean HR per workout (bpm),39018,126.1428,149.9954,171.8981
+Median absolute segment grade (altitude assumed metres),39018,0.0,0.0135,0.0399

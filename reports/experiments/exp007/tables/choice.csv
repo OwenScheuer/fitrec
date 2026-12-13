@@ -1,0 +1,2 @@
+chosen,lowest,best_score,chosen_score,n_eligible,margin_bpm
+MLP_feat_h64_short_ens,NN_res_h256_long_ens,6.78134536825264,6.801288898716157,6,0.02

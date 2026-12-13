@@ -1,0 +1,9 @@
+target,model,sex,tests,mae_tests,mean_error
+vo2peak_abs,ridge_DS_stage_ext,F,74,0.4760,-0.3850
+vo2peak_abs,ridge_DS_stage_ext,M,160,0.6391,-0.6262
+vo2peak_abs,ridge_D_stage,F,74,0.7701,-0.7080
+vo2peak_abs,ridge_D_stage,M,160,1.0601,-1.0601
+vo2peak_rel,ridge_DS_stage_ext,F,74,9.4933,-8.1877
+vo2peak_rel,ridge_DS_stage_ext,M,160,9.3836,-9.2372
+vo2peak_rel,ridge_D_stage,F,74,14.2168,-13.2274
+vo2peak_rel,ridge_D_stage,M,160,15.4016,-15.4016

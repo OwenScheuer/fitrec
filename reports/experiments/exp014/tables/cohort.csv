@@ -1,0 +1,4 @@
+group,participants,tests,fitness_mean,fitness_min,fitness_max,female_share
+all development,553,631,47.2972,27.8431,73.4836,0.1175
+V2 training (least fit 80%),442,498,44.3285,27.8431,54.5743,0.1425
+V2 test (fittest 20%),111,133,59.1185,54.5859,73.4836,0.0180

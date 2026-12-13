@@ -1,0 +1,36 @@
+{
+  "_note": "Experiment 009 (Phase 2). Committed before the run that computes and reports labels. No modelling. Freezes, for Phase 2: the raw-file hashes, the cleaning and exclusion rules, the VO2 peak label, the VO2-free submaximal input window, and the participant-level splits. Set from a structure-only inspection (column names, counts, missingness, protocol shape, repeat tests); no VO2 peak value or label distribution was looked at. A debug run of the code, of which only exclusion counts were read (its label output was deleted unread), showed that a cutoff at 80% of predicted maximum HR with 120 s of running excluded 25% of eligible Malaga tests and 27% of TCD tests as having too little input, which would select on how fast HR rises; the cutoff was therefore set to 85% (the conventional termination point of submaximal tests, also used by Rosol et al. 2024) and the minimum running time to 60 s, leaving 4% and 10% excluded for that reason. Malaga (PhysioNet treadmill-exercise-cardioresp 1.0.1) is the development set: participants are split, stratified by sex and the protocol of their first test, into a sealed internal test set (test_share) and five CV folds, by a seeded hash of the participant ID, so the split cannot depend on any measurement. TCD (Zenodo 10841412, running tests only) is the sealed external set; it has no participant ID, so participants are the unique (gender, date of birth) pairs and dates of birth never leave memory. Labels of sealed participants are not computed, read or reported here; only counts. Primary label: relative VO2 peak (mL/kg/min), the highest mean of label_breaths consecutive valid breaths during the exercise phase (start to the last breath at the test's maximum speed), divided by body mass, matching TCD's 10-breath definition; absolute VO2 peak (L/min) is secondary. Maximality is recorded (RER at the peak window >= rer_max, peak HR >= hr_max_share of 208 - 0.7 x age) and never used to exclude. Input window: from the start of the test until the rolling median of hr_smooth_breaths HR values first reaches cutoff_share of 208 - 0.7 x age (Tanaka); for TCD, the stages whose HR is below that value. No VO2, VCO2, VE, respiratory rate, lactate, body fat, peak speed or test duration is an input. Primary cohort: adults (age >= min_age); tests with no usable VO2 or an input window too short or never ending are excluded and counted. Changing any of these after the run requires a new, documented experiment.",
+  "experiment": {
+    "seed": 9,
+    "test_share": 0.2,
+    "n_folds": 5,
+    "min_age": 18.0,
+    "hr_range": [
+      40.0,
+      230.0
+    ],
+    "vo2_range_ml_min": [
+      100.0,
+      8000.0
+    ],
+    "speed_range_tcd_kmh": [
+      4.0,
+      30.0
+    ],
+    "min_valid_share": 0.8,
+    "label_breaths": 10,
+    "rer_max": 1.1,
+    "hr_max_share": 0.95,
+    "cutoff_share": 0.85,
+    "hr_smooth_breaths": 10,
+    "running_speed_kmh": 6.5,
+    "min_running_seconds": 60.0,
+    "min_tcd_stages": 2,
+    "ramp_step_kmh": 0.15
+  },
+  "raw_sha256": {
+    "malaga/subject-info.csv": "e9ca5ba20eb1272df56c11d3e584ec3997d5484454812bd94966e58082415f16",
+    "malaga/test_measure.csv": "3b5ed5586dc7412ccdfb26f804e29c06482a2a1df2060399c2731ebc68d4613d",
+    "tcd/data_v2.zip": "4a1f1f0aa22f3561c43f88a1826e0715cffb27b60e90f9f580c0c3c2dff31904"
+  }
+}

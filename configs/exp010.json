@@ -1,0 +1,27 @@
+{
+  "_note": "Experiment 010 (Phase 2, approach A). Approved 2026-11-09 with two clarifications (speed_at_cutoff definition; ACSM equation and treadmill grade), recorded in section 13 of the pre-registration and in the acsm_* and inner_scoring settings below. Pre-registration committed before any feature was computed or any model fitted; the full plan, with its reasoning, is docs/phase2/exp010_preregistration.md, and that document and this file are frozen together. Data: Malaga development folds 0-4 from Exp 009 only (631 tests, 553 participants). The Malaga internal test participants and the TCD dataset stay sealed: the code filters to folds 0-4 before reading any breath or label, and never opens TCD. Validation: Exp 009's participant-disjoint folds; every fitted quantity (standardisation, ridge penalty, recalibration, boosting) is fitted on training folds only, with the ridge penalty chosen by inner participant-grouped CV. Targets, modelled separately: relative VO2 peak (mL/kg/min, primary) and absolute VO2 peak (L/min, secondary). Inputs come only from the permitted pool: demographics D (age, sex, body mass, height) and submaximal features S computed from breaths before the frozen 85% cutoff (hr_start, hr_slope, speed_at_cutoff, protocol_ramp). Models: training mean; mass only; ACSM submaximal extrapolation (no fitting) and its linear recalibration; ridge on D; ridge on D+S; ridge on S only; gradient boosting on D+S with fixed settings. Primary hypothesis (one test): ridge D+S beats ridge D on relative VO2 peak; supported if the 95% participant-bootstrap interval of the paired participant-mean MAE difference lies below 0, not supported if it includes 0, reversed if above 0. Everything else is secondary and descriptive. A selection rule for the model carried to the sealed evaluation is fixed here. Sensitivity analyses: earlier cutoffs (75%, 80%), maximal tests only, first test per participant, by protocol.",
+  "experiment": {
+    "seed": 10,
+    "bootstrap_reps": 2000,
+    "folds": [0, 1, 2, 3, 4],
+    "targets": ["vo2peak_rel", "vo2peak_abs"],
+    "primary_target": "vo2peak_rel",
+    "primary_comparison": ["ridge_DS", "ridge_D"],
+    "demographics": ["age", "sex_female", "weight", "height"],
+    "submaximal": ["hr_start", "hr_slope", "speed_at_cutoff", "protocol_ramp"],
+    "hr_start_breaths": 10,
+    "acsm_reference": "VO2 (mL/kg/min) = 0.2 x S + 0.9 x S x grade + 3.5, S in m/min (ACSM running equation); grade not recorded for Malaga, assumed 0",
+    "acsm_grade": 0.0,
+    "acsm_min_speed_kmh": 6.5,
+    "acsm_check_speed_kmh": 8.0,
+    "acsm_plausible": [10.0, 100.0],
+    "ridge_alphas": [0.001, 0.00316, 0.01, 0.0316, 0.1, 0.316, 1.0, 3.16, 10.0, 31.6, 100.0, 316.0, 1000.0],
+    "inner_folds": 4,
+    "inner_scoring": "neg_mean_squared_error",
+    "gbm": {"max_leaf_nodes": 8, "learning_rate": 0.05, "max_iter": 300, "min_samples_leaf": 20, "l2_regularization": 1.0},
+    "selection_margin_rel": 0.25,
+    "selection_order": ["acsm_cal", "ridge_D", "ridge_DS", "gbm_DS"],
+    "sensitivity_cutoffs": [0.75, 0.80],
+    "sensitivity_min_running_seconds": 60.0
+  }
+}

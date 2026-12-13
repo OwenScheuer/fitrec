@@ -1,0 +1,5 @@
+target,model,participants,label_mean,pred_mean,pearson_r_participant,mae_after_removing_mean_bias,note
+vo2peak_abs,ridge_DS_stage_ext,157,4.1822,3.6699,0.8783,0.2991,"POST HOC, descriptive; not part of the confirmatory test; bias removal uses TCD labels"
+vo2peak_abs,ridge_D_stage,157,4.1822,3.3004,0.8540,0.3594,"POST HOC, descriptive; not part of the confirmatory test; bias removal uses TCD labels"
+vo2peak_rel,ridge_DS_stage_ext,157,62.1460,53.8893,0.7329,4.4241,"POST HOC, descriptive; not part of the confirmatory test; bias removal uses TCD labels"
+vo2peak_rel,ridge_D_stage,157,62.1460,48.4654,0.6691,5.1724,"POST HOC, descriptive; not part of the confirmatory test; bias removal uses TCD labels"

@@ -1,0 +1,44 @@
+# Raw data: licensed for academic use only, no redistribution. Never commit.
+*.json
+*.json.gz
+*.gz
+*.npy
+*.pkl
+
+# Generated datasets, model caches and run logs. These contain athlete-level rows.
+data/
+*.parquet
+*.parquet.tmp
+*.pt
+*.joblib
+*.log
+logs/
+
+# Secrets and local environment
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Figures of individual workouts (restricted dataset content) stay local.
+reports/experiments/*/figures/example_workouts.png
+
+# Experiment configuration files are code, not data.
+!configs/*.json
+.gstack/
+
+# The web demo needs its package.json (ES modules); model bundles stay out (rebuilt by demo/web_bundle.py).
+!demo/web/package.json
+research-paper-evidence.zip

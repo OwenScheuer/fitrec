@@ -1,0 +1,3 @@
+model,stage,seconds
+GBM,train+tune,631.680755853653
+MLP_feat_h64_short_ens,train,225.88263320922852

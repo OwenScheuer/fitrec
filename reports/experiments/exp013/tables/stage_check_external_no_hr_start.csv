@@ -1,0 +1,11 @@
+target,model,participants,tests,mae,mae_lo,mae_hi,rmse,rmse_lo,rmse_hi,r2,r2_lo,r2_hi,cal_slope,cal_slope_lo,cal_slope_hi,bias,bias_lo,bias_hi,kind,versus,mae_diff,lo,hi,verdict
+vo2peak_abs,ridge_D,501.0000,572.0000,0.4161,0.3885,0.4444,0.5291,0.4960,0.5625,0.3845,0.3044,0.4537,0.9855,0.8811,1.0908,0.0233,-0.0230,0.0668,metric,,,,,
+vo2peak_abs,ridge_DS_stage,501.0000,572.0000,0.3746,0.3495,0.3996,0.4816,0.4493,0.5136,0.4901,0.4193,0.5526,0.9849,0.9050,1.0683,0.0191,-0.0217,0.0589,metric,,,,,
+vo2peak_abs,ridge_DS_stage_ext,501.0000,572.0000,0.3771,0.3520,0.4019,0.4833,0.4512,0.5156,0.4864,0.4159,0.5485,0.9830,0.9028,1.0675,0.0196,-0.0221,0.0596,metric,,,,,
+vo2peak_rel,ridge_D,501.0000,572.0000,5.5435,5.1658,5.9210,7.0532,6.6113,7.4976,0.2462,0.1783,0.3033,0.9700,0.8298,1.1175,0.2871,-0.3291,0.8669,metric,,,,,
+vo2peak_rel,ridge_DS_stage,501.0000,572.0000,4.9915,4.6627,5.3152,6.3730,5.9668,6.7677,0.3846,0.3210,0.4427,0.9881,0.8989,1.0789,0.2373,-0.2943,0.7603,metric,,,,,
+vo2peak_rel,ridge_DS_stage_ext,501.0000,572.0000,5.0256,4.6983,5.3446,6.4018,5.9920,6.7905,0.3790,0.3160,0.4356,0.9863,0.8983,1.0798,0.2476,-0.2909,0.7558,metric,,,,,
+vo2peak_rel,ridge_DS_stage_ext,,,,,,,,,,,,,,,,,,difference,ridge_D,-0.5179,-0.7371,-0.3037,supported
+vo2peak_rel,ridge_DS_stage_ext,,,,,,,,,,,,,,,,,,difference,ridge_DS_stage,0.0341,-0.0155,0.0866,not supported
+vo2peak_abs,ridge_DS_stage_ext,,,,,,,,,,,,,,,,,,difference,ridge_D,-0.0390,-0.0548,-0.0237,supported
+vo2peak_abs,ridge_DS_stage_ext,,,,,,,,,,,,,,,,,,difference,ridge_DS_stage,0.0025,-0.0009,0.0060,not supported

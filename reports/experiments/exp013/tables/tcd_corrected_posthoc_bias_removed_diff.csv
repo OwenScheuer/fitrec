@@ -1,0 +1,2 @@
+comparison,diff,lo,hi,note
+"ridge_DS_stage_ext - ridge_D_stage, relative, MAE after removing each model's mean bias",-0.7483,-1.0852,-0.4056,"POST HOC, descriptive"

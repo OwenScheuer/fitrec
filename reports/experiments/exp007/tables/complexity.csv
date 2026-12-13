@@ -1,0 +1,9 @@
+recipe,parameters
+MLP_feat_h64_short,8195
+MLP_feat_h64_long,8195
+MLP_feat_h256_short,81923
+MLP_feat_h256_long,81923
+NN_res_h64_short,8564
+NN_res_h64_long,8564
+NN_res_h256_short,76724
+NN_res_h256_long,76724

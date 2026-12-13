@@ -1,0 +1,34 @@
+model,stage,seconds
+GBM,features,15.361088275909424
+GBM_l15_m100,loaded from cache,9.5367431640625e-07
+GBM_l15_m100,train+tune,813.7832970619202
+GBM_l15_m400,loaded from cache,3.814697265625e-06
+GBM_l15_m400,train+tune,829.0031991004944
+GBM_l31_m100,loaded from cache,1.1920928955078125e-06
+GBM_l31_m100,train+tune,808.0568187236786
+GBM_l31_m400,loaded from cache,9.5367431640625e-07
+GBM_l31_m400,train+tune,813.3018403053284
+GBM_l63_m100,loaded from cache,0.0
+GBM_l63_m100,train+tune,871.866860628128
+GBM_l63_m400,loaded from cache,0.0
+GBM_l63_m400,train+tune,863.9935224056244
+MLP_feat_h256_long,loaded from cache,0.0002307891845703125
+MLP_feat_h256_long,train,1750.2490046024323
+MLP_feat_h256_short,loaded from cache,0.0002658367156982422
+MLP_feat_h256_short,train,1241.423992395401
+MLP_feat_h64_long,loaded from cache,0.00015234947204589844
+MLP_feat_h64_long,train,781.6144075393677
+MLP_feat_h64_short,loaded from Exp 006,0.0038650035858154297
+MLP_feat_h64_short,loaded from cache,0.0002498626708984375
+NN_res,features,22.239166498184204
+NN_res_h256_long,loaded from cache,0.0003211498260498047
+NN_res_h256_long,train,2313.23592543602
+NN_res_h256_short,loaded from cache,0.0003483295440673828
+NN_res_h256_short,train,1720.3109488487244
+NN_res_h64_long,loaded from cache,0.000278472900390625
+NN_res_h64_long,train,852.4453549385071
+NN_res_h64_short,loaded from Exp 006,0.0017290115356445312
+NN_res_h64_short,loaded from cache,0.00028014183044433594
+all,predict (e5),165.50915098190308
+all,predict (v2),510.11728739738464
+all,predict (validation),449.21162509918213

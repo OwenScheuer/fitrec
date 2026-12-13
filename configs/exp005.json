@@ -1,0 +1,25 @@
+{
+  "_note": "Experiment 005. Written before any Exp 005 result was seen. Pre-registered: FS (seed-mean per-target MAE) must beat the strongest conventional model on the same targets (lowest athlete-mean MAE among static, decay60, D, A, B, B_fs, GBM_tok, GBM, GBM_fs) by >= 0.3 bpm on targets with 1-3 prior recorded comparable runs, with the paired 95% link-group bootstrap interval below 0. NN_fs and the seed ensembles are secondary. Early-history evaluation eligibility e5-v1 is experiment-specific; frozen v2 eligibility and the split are unchanged.",
+  "_posthoc_note": "posthoc_patience was added after fold 0's overall means were seen, because some fold-0 NN_fs seeds trained for only about 20 s with early stopping on a small early-history validation set (across all folds NN_fs later averaged 18 epochs). NN_fs_long and FS_long are a training-budget sensitivity, not part of the pre-registered test.",
+  "experiment": {
+    "seed": 5,
+    "bootstrap_reps": 2000,
+    "few_shot_val_max_prior": 5,
+    "truncate_prob": 0.6,
+    "truncate_max": 10,
+    "nn_seeds": [51, 52, 53],
+    "posthoc_patience": 10,
+    "fs_basis": ["speed_120s", "grade_60s", "elapsed_min", "speed_600s"],
+    "success_bins": [1, 3],
+    "success_margin_bpm": 0.3,
+    "truncation_bins": [[1, 1], [2, 3], [4, 5], [6, 10]],
+    "exp003_config": "configs/exp003.json",
+    "exp004_config": "configs/exp004.json"
+  },
+  "cohort": {
+    "version": "e5-v1",
+    "max_days_since_prior": 60.0,
+    "genuine_max_prior": 10,
+    "long_targets_per_athlete": 10
+  }
+}

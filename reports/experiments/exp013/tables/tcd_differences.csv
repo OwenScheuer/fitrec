@@ -1,0 +1,3 @@
+target,model,versus,mae_diff,lo,hi,verdict
+vo2peak_rel,ridge_DS_stage_ext,ridge_D_stage,-20.0854,-20.5920,-19.5179,supported
+vo2peak_abs,ridge_DS_stage_ext,ridge_D_stage,-1.3633,-1.3977,-1.3306,supported

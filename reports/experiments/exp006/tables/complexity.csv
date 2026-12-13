@@ -1,0 +1,5 @@
+model,parameters
+NN_fixed,8244
+NN_res,8564
+MLP_feat,8195
+NN,8244

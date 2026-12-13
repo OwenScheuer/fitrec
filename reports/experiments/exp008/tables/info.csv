@@ -1,0 +1,2 @@
+eval_fold,val_fold,v2_targets,v2_athletes,e5_targets,A_params,B_params,seconds
+5,1,5149,78,1288,"MatchParams(decay_days=60.0, route_weight=1.0, bandwidths=(1.0, 0.0, 0.0), kappa=0.0625)","MatchParams(decay_days=60.0, route_weight=10.0, bandwidths=(0.5, 1.0, 1.5), kappa=0.0625)",907.5

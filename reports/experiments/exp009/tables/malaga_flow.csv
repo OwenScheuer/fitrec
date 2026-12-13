@@ -1,0 +1,8 @@
+step,removed_tests,tests,participants
+all tests,0,992,857
+excluded: no_breaths,0,992,857
+excluded: minor,145,847,737
+excluded: vo2_missing,9,838,728
+excluded: cutoff_not_reached,3,835,725
+excluded: short_input,34,801,694
+excluded: hr_missing,0,801,694
