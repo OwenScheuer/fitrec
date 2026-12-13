@@ -1,7 +1,7 @@
 // A small canvas line chart: crisp on retina, redraws cheaply every frame during playback.
 // lines: [{ y:[...], color, width, dash, label }], x shared. upTo: draw only x <= upTo.
 export function lineChart(canvas, { x, lines, yRange, yLabel, xLabel = "", upTo = Infinity, cursor = null,
-  endLabels = true, pad = { l: 44, r: endLabels ? 108 : 12, t: 8, b: xLabel ? 40 : 20 }, fill = null, hoverX = null }) {
+  endLabels = true, pad = { l: 44, r: endLabels ? 108 : 12, t: 8, b: xLabel ? 40 : 20 }, fill = null, hoverX = null, bands = null, spans = null, spanLabels = false }) {
   const dpr = window.devicePixelRatio || 1;
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -26,6 +26,27 @@ export function lineChart(canvas, { x, lines, yRange, yLabel, xLabel = "", upTo 
   for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
     c.beginPath(); c.moveTo(pad.l, Math.round(py(v)) + 0.5); c.lineTo(W - pad.r, Math.round(py(v)) + 0.5); c.stroke();
     c.textAlign = "right"; c.fillText(String(Math.round(v)), pad.l - 8, py(v));
+  }
+  // zone bands behind everything, each labelled at the left edge of the plot
+  if (bands) {
+    for (const B of bands) {
+      const top = py(Math.min(B.hi, y1)), bot = py(Math.max(B.lo, y0));
+      if (bot <= top) continue;
+      c.globalAlpha = 0.09; c.fillStyle = B.color; c.fillRect(pad.l, top, W - pad.l - pad.r, bot - top);
+      c.globalAlpha = 0.9; c.textAlign = "left"; c.fillText(B.label, pad.l + 4, (top + bot) / 2);
+    }
+    c.globalAlpha = 1; c.fillStyle = ink4;
+  }
+  // hills and stops: a faint column, named along the top when there is room
+  if (spans) {
+    let free = -Infinity;                            // labels never overlap: skip one that would
+    for (const S of spans) {
+      const a = px(S.x0), b = Math.max(px(S.x1), a + 2);
+      c.fillStyle = S.kind === "stop" ? "rgba(152,152,157,0.14)" : "rgba(152,152,157,0.08)";
+      c.fillRect(a, pad.t, b - a, H - pad.t - pad.b);
+      if (spanLabels && a + 3 >= free && a + 3 + c.measureText(S.text).width <= W - pad.r) { free = a + 3 + c.measureText(S.text).width + 8; c.fillStyle = ink3; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(S.text, a + 3, pad.t + 2); c.textBaseline = "middle"; }
+    }
+    c.fillStyle = ink4;
   }
   // x ticks in minutes
   const xs = niceStep(xMax / 6);

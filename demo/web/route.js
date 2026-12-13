@@ -1,6 +1,6 @@
 // The run's GPS trace, drawn locally (no map tiles: those would tell a map server where people run).
 // Coloured by heart rate up to the playback point, grey after it; a ringed dot marks "now".
-export function drawRoute(canvas, { lat, lon, hr, upTo, hover = null }) {
+export function drawRoute(canvas, { lat, lon, hr, upTo, hover = null, colorOf = null }) {
   const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -21,18 +21,22 @@ export function drawRoute(canvas, { lat, lon, hr, upTo, hover = null }) {
   for (let i = 1; i <= n; i++) {
     if (!pts.ok[i] || !pts.ok[i - 1]) continue;
     const k = Math.min(Math.max(((hr[i] ?? lo) - lo) / Math.max(hi - lo, 1), 0), 1);
-    c.strokeStyle = mix([110, 110, 115], [255, 90, 82], k);
+    c.strokeStyle = colorOf ? colorOf(i) : mix([110, 110, 115], [255, 90, 82], k);
     c.beginPath(); c.moveTo(pts.x[i - 1], pts.y[i - 1]); c.lineTo(pts.x[i], pts.y[i]); c.stroke();
   }
   // start, and the current point as concentric rings
   const s = pts.ok.indexOf(true);
   c.fillStyle = v("--ink3", "#98989d"); c.beginPath(); c.arc(pts.x[s], pts.y[s], 3, 0, 7); c.fill();
-  const at = hover ?? n;
+  if (hover != null && hover >= 0 && pts.ok[hover]) {
+    c.strokeStyle = v("--ink", "#f2f2f7"); c.lineWidth = 2; c.beginPath(); c.arc(pts.x[hover], pts.y[hover], 7, 0, 7); c.stroke();
+  }
+  const at = n;
   if (at >= 0 && pts.ok[at]) {
     c.fillStyle = "rgba(242,242,247,.16)"; c.beginPath(); c.arc(pts.x[at], pts.y[at], 10, 0, 7); c.fill();
     c.fillStyle = v("--ink", "#f2f2f7"); c.beginPath(); c.arc(pts.x[at], pts.y[at], 5, 0, 7); c.fill();
   }
   return {
+    at: (i) => (pts.ok[i] ? { x: pts.x[i], y: pts.y[i] } : null),
     nearest(clientX, clientY) {                       // index of the route point closest to a click
       const r = canvas.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
       let best = -1, d = Infinity;

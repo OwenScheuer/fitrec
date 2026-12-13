@@ -72,4 +72,12 @@ const full = await predictWith(later, hist), none = await predictWith(later, [])
 expect(full.pred.personalised.every((v, i) => v === later.pred.personalised[i]), "learning from every earlier run reproduces the prediction");
 expect(none.pred.prior_runs === 0 && Number.isNaN(none.mae.personalised), "switching all earlier runs off leaves the population model");
 
+// 7. Zones and tags (display only).
+const { zoneOf, timeInZones, tagSegments } = await import("./features.js");
+expect(zoneOf(99, 200) === -1 && zoneOf(100, 200) === 0 && zoneOf(150, 200) === 2 && zoneOf(199, 200) === 4 && zoneOf(150, null) === -1, "zone boundaries");
+const zt = timeInZones(later.pred.t, later.pred.hr, 200).reduce((a, b) => a + b, 0);
+expect(zt > 0 && zt <= later.pred.t.at(-1) + 1e-9, "time in zones never exceeds the run");
+const tags = tagSegments(later.pred, later.run.alt);
+expect(tags.every((g) => g.x1 >= g.x0 && g.i1 >= g.i0 && /^(Hill \+\d+ m|Stop|Slowed)$/.test(g.text)), `tags well formed (${tags.length})`);
+
 console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);

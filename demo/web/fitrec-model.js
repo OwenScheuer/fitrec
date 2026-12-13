@@ -377,7 +377,7 @@ export function predict(runsIn, b) {
     });
     out.push({ id: r.id, prior_runs: nWindow, t: Array.from(r.elapsed), w: Array.from(r.w), hr: Array.from(r.hr),
       population: r.fit4, personalised,
-      speed: r.X.map((x) => x[3]), grade: r.X.map((x) => x[6]) });   // display only: the model's smoothed inputs
+      speed: r.X.map((x) => x[3]), speed30: r.X.map((x) => x[2]), grade: r.X.map((x) => x[6]) });   // display only: the model's smoothed inputs
   });
   return out;
 }
@@ -388,5 +388,5 @@ export function populationOnly(run, b) {
   const r = runSamples(run, b);
   return { id: r.id, prior_runs: 0, t: Array.from(r.elapsed), w: Array.from(r.w), hr: Array.from(r.hr),
     population: ridge(b.fit4, r.X), personalised: r.X.map(() => NaN),
-    speed: r.X.map((x) => x[3]), grade: r.X.map((x) => x[6]) };
+    speed: r.X.map((x) => x[3]), speed30: r.X.map((x) => x[2]), grade: r.X.map((x) => x[6]) };
 }

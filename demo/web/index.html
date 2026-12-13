@@ -27,6 +27,25 @@ header .grow { flex: 1; }
 .routebox { padding-top: 16px; }
 #c_route { height: 300px; cursor: pointer; touch-action: none; border-radius: 12px; background: #19191b; }
 .routecap { font-size: 11px; color: var(--ink4); margin-top: 8px; line-height: 1.4; }
+.maxhr { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink3); margin-right: 12px; }
+.maxhr input { width: 88px; height: 32px; border-radius: 16px; border: 1px solid var(--rule); background: transparent; color: var(--ink);
+  padding: 0 12px; font: inherit; font-variant-numeric: tabular-nums; }
+.maxhr input::-webkit-inner-spin-button, .maxhr input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.maxhr input { -moz-appearance: textfield; appearance: textfield; }
+.maxhr input:focus { outline: none; border-color: var(--ink3); }
+.routewrap { position: relative; }
+.tip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); white-space: nowrap;
+  background: rgba(28,28,31,.94); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 8px; font-size: 12px;
+  color: var(--ink); font-variant-numeric: tabular-nums; }
+.tip span { color: var(--ink3); }
+.zones { margin-top: 16px; }
+.zbar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.zleg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.zleg i { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 4px; }
+.hist { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.hist .k { font-size: 13px; color: var(--ink2); margin-bottom: 4px; }
+#c_hist { height: 150px; }
+@media (max-width: 760px) { header { flex-wrap: wrap; } .maxhr { order: 3; flex-basis: 100%; margin: 8px 0 0; } }
 .learn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; font-size: 13px; color: var(--ink3); }
 .learn button { height: 28px; border-radius: 14px; padding: 0 12px; font-size: 12px; }
 .learn button.off { color: var(--ink4); text-decoration: line-through; background: transparent; border-style: dashed; }
@@ -58,6 +77,8 @@ header .grow { flex: 1; }
 <div id="app" class="wrap" hidden>
   <header>
     <div class="grow"><a class="back" href="/projects/fitrec">Heart-rate research</a><h1>Your runs</h1><div class="meta" id="sum"></div></div>
+    <label class="maxhr" title="Optional. Shows heart-rate zones on the chart and the route. Stays in this browser."><span>Zones from max HR</span>
+      <input id="maxhr" type="number" inputmode="numeric" min="120" max="230" placeholder="e.g. 195" aria-label="Your maximum heart rate, for zones"></label>
     <label class="btn" for="pick">Add files</label>
   </header>
   <div class="runs" id="runs"></div>
@@ -73,8 +94,13 @@ header .grow { flex: 1; }
   <div class="learn" id="learn" hidden></div>
   <div class="stage">
     <div><canvas id="c_hr"></canvas><canvas id="c_spd"></canvas></div>
-    <div class="routebox" id="routebox"><canvas id="c_route" aria-label="Route, coloured by heart rate; click to jump there"></canvas>
-      <div class="routecap">Your route, coloured by heart rate as you go. Click anywhere on it to jump there. Drawn here from your file; no map service sees it.</div></div>
+    <div class="routebox" id="routebox">
+      <div class="routewrap"><canvas id="c_route" aria-label="Route, coloured by heart rate; hover to read it, click to jump there"></canvas><div class="tip" id="tip" hidden></div></div>
+      <div class="routecap" id="routecap"></div>
+      <div class="zones" id="zones" hidden><div class="zbar" id="zbar"></div><div class="zleg" id="zleg"></div></div>
+      <div class="hist" id="hist" hidden><div class="k">How much your history helps, on this run</div><canvas id="c_hist"></canvas>
+        <div class="routecap">Error with the newest 0, 1, 2… earlier runs. In the research the average fell from 12.5 bpm with no history to 7.4 with three earlier runs, then levelled off.</div></div>
+    </div>
   </div>
   <div class="bar">
     <button id="play" class="primary" style="min-width:84px">Play</button>
@@ -88,6 +114,7 @@ header .grow { flex: 1; }
 <script type="module">
 import { analyse, readFiles, fixtureRuns, wireDrop, fmt, candidates, predictWith } from "./core.js";
 import { drawRoute } from "./route.js";
+import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments } from "./features.js";
 import { lineChart, indexAt, hrRange } from "./chart.js";
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -133,11 +160,20 @@ function render() {
     { textContent: `${r.start ? fmt.date(r.start) : r.name}: ${r.why}` })));
   choose(shown.find((r) => r.id === sel?.id) ?? predicted[0] ?? shown[0]);
 }
-let off = new Set(), routeGeo = null;
+let off = new Set(), routeGeo = null, hrGeo = null, hoverI = null;
+let maxHR = Number(localStorage.getItem("fitrec.maxhr")) || null;
+$("maxhr").value = maxHR ?? "";
+$("maxhr").oninput = () => {
+  const v = Number($("maxhr").value);
+  maxHR = v >= 120 && v <= 230 ? v : null;
+  maxHR ? localStorage.setItem("fitrec.maxhr", maxHR) : localStorage.removeItem("fitrec.maxhr");
+  renderZones(); draw();
+};
 function choose(r) {
   if (r._full) Object.assign(r, r._full);           // switching back undoes any runs switched off
-  sel = r; t = 0; off = new Set();
-  renderLearn();
+  sel = r; t = 0; off = new Set(); hoverI = null; $("tip").hidden = true;
+  sel.tags ??= tagSegments(sel.pred, sel.run.alt);
+  renderLearn(); renderZones(); renderHist();
   [...$("runs").children].forEach((b, i) => b.classList.toggle("on", state.shown[i] === r));
   setNote();
   setPlaying(!reduce); draw();
@@ -175,18 +211,75 @@ async function relearn() {
   const hist = candidates(sel, state.shown).filter((h) => !off.has(h.id));
   Object.assign(sel, await predictWith(sel, hist));
   sel.status = hist.length ? "predicted" : "history";
-  setNote(); renderLearn(); draw();
+  setNote(); renderLearn(); drawHist(); draw();
+}
+function renderZones() {
+  $("routecap").textContent = (maxHR ? "Your route, coloured by zone as you go." : "Your route, coloured by heart rate as you go.") +
+    " Hover to read it, click to jump there. Drawn here from your file; no map service sees it.";
+  $("zones").hidden = !maxHR;
+  if (!maxHR) return;
+  const mins = timeInZones(sel.pred.t, sel.pred.hr, maxHR), tot = mins.reduce((a, b) => a + b, 0) || 1;
+  $("zbar").replaceChildren(...mins.map((m, z) => Object.assign(document.createElement("div"),
+    { style: `flex:${m / tot};background:${ZONE_COLORS[z]}`, title: `Zone ${z + 1}: ${clock(m)}` })).filter((_, z) => mins[z] > 0));
+  $("zleg").replaceChildren(...mins.map((m, z) => {
+    const sp = document.createElement("span");
+    sp.innerHTML = `<i style="background:${ZONE_COLORS[z]}"></i>`;
+    sp.append(`Z${z + 1} ${clock(m)}`);
+    return sp;
+  }));
+}
+function placeTip(k) {
+  const p = sel.pred, pt = routeGeo?.at(k), tip = $("tip");
+  if (!pt) { tip.hidden = true; return; }
+  const z = maxHR ? zoneOf(p.hr[k], maxHR) : -1;
+  const tag = sel.tags.find((g) => k >= g.i0 && k <= g.i1);
+  tip.innerHTML = "";
+  tip.append(`${Math.round(p.hr[k])} bpm`, Object.assign(document.createElement("span"),
+    { textContent: `  ${Number.isFinite(p.speed30[k]) ? p.speed30[k].toFixed(1) : "–"} km/h  ${clock(p.t[k])}${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tag.text}` : ""}` }));
+  const w = $("c_route").clientWidth;
+  tip.style.left = `${Math.min(Math.max(pt.x, 70), w - 70)}px`; tip.style.top = `${pt.y}px`;
+  tip.hidden = false;
+}
+async function renderHist() {
+  const r = sel, cands = candidates(r, state.shown);
+  $("hist").hidden = !cands.length;
+  if (!cands.length) return;
+  if (!r._curve) {
+    const pop = (r._full ?? r).mae.population, errs = [pop];
+    for (let k = 1; k <= cands.length; k++) errs.push((await predictWith(r, cands.slice(0, k))).mae.personalised);
+    r._curve = errs;
+  }
+  if (sel === r) drawHist();
+}
+function drawHist() {
+  const errs = sel._curve;
+  if (!errs || $("hist").hidden) return;
+  const ks = errs.map((_, k) => k), used = candidates(sel, state.shown).length - off.size;
+  const top = Math.ceil(Math.max(...errs) / 5) * 5 + 5;
+  const g = lineChart($("c_hist"), { x: ks, lines: [{ y: errs, color: getVar("--ink3"), width: 1.6 }], yRange: [0, top],
+    yLabel: "bpm off", xLabel: "Earlier runs it learns from", endLabels: false, pad: { l: 44, r: 12, t: 8, b: 40 } });
+  const c = $("c_hist").getContext("2d");
+  errs.forEach((e, k) => {
+    const on = k === used && off.size === 0;          // the point matching what's on screen now
+    c.fillStyle = on ? getVar("--ink") : getVar("--ink3");
+    c.beginPath(); c.arc(g.px(k), g.py(e), on ? 4.5 : 3, 0, 7); c.fill();
+  });
+  const k = off.size === 0 ? used : -1;
+  if (k >= 0) { c.fillStyle = getVar("--ink"); c.font = "500 11px -apple-system, system-ui, sans-serif"; c.textAlign = k > ks.length / 2 ? "right" : "left";
+    c.textBaseline = "bottom"; c.fillText(`${errs[k].toFixed(1)} bpm`, g.px(k) + (c.textAlign === "left" ? 8 : -8), g.py(errs[k]) - 4); }
 }
 function draw() {
   const p = sel.pred, x = p.t, end = x.at(-1);
   t = Math.min(t, end);
   const i = indexAt(x, t);
-  lineChart($("c_hr"), { x, upTo: t, cursor: playing || t < end ? t : null, yRange: hrRange(p), yLabel: "Heart rate (bpm)", lines: [
+  const hov = hoverI != null ? x[hoverI] : null;
+  hrGeo = lineChart($("c_hr"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), yRange: hrRange(p), yLabel: "Heart rate (bpm)",
+    bands: maxHR ? zoneBands(maxHR) : null, spans: sel.tags, spanLabels: true, lines: [
     { y: p.population, color: getVar("--base"), width: 1.6, dash: [5, 4], label: "Population" },
     { y: p.personalised, color: getVar("--accent"), width: 2.4, label: "Personalised" },
     { y: p.hr, color: getVar("--hr"), width: 2, label: "You" }] });
   const sp = p.speed.filter(Number.isFinite);
-  lineChart($("c_spd"), { x, upTo: t, cursor: playing || t < end ? t : null, yRange: [0, Math.max(...sp) * 1.25], yLabel: "km/h",
+  lineChart($("c_spd"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans: sel.tags, yRange: [0, Math.max(...sp) * 1.25], yLabel: "km/h",
     xLabel: "Minutes", fill: "rgba(48,209,88,0.08)", lines: [{ y: p.speed, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
   const has = i >= 0;
   $("r_hr").firstChild.textContent = has ? Math.round(p.hr[i]) : "–";
@@ -194,7 +287,9 @@ function draw() {
   const mb = has ? sel.running.population[i] : NaN, mp = has ? sel.running.personalised[i] : NaN;
   $("r_mb").firstChild.textContent = fmt.bpm(mb); $("r_mp").firstChild.textContent = fmt.bpm(mp);
   $("r_red").firstChild.textContent = Number.isFinite(mb) && Number.isFinite(mp) && mb > 0 ? Math.round((1 - mp / mb) * 100) : "–";
-  routeGeo = drawRoute($("c_route"), { lat: sel.run.lat, lon: sel.run.lon, hr: p.hr, upTo: Math.max(i, 0) });
+  routeGeo = drawRoute($("c_route"), { lat: sel.run.lat, lon: sel.run.lon, hr: p.hr, upTo: Math.max(i, 0), hover: hoverI,
+    colorOf: maxHR ? (k) => ZONE_COLORS[Math.max(zoneOf(p.hr[k], maxHR), 0)] : null });
+  if (hoverI != null) placeTip(hoverI);
   $("scrub").value = Math.round((t / end) * 1000);
   $("clock").textContent = `${clock(t)} / ${clock(end)}`;
   $("play").textContent = playing ? "Pause" : (t >= end ? "Replay" : "Play");
@@ -215,6 +310,13 @@ function tick(now) {
   draw(); requestAnimationFrame(tick);
 }
 $("play").onpointerdown = () => { if (t >= sel.pred.t.at(-1)) t = 0; setPlaying(!playing); };
+const hoverTo = (k) => { hoverI = k; if (k == null) $("tip").hidden = true; if (!playing) draw(); };
+$("c_route").addEventListener("pointermove", (e) => { const k = routeGeo?.nearest(e.clientX, e.clientY) ?? -1; hoverTo(k >= 0 ? k : null); });
+$("c_route").addEventListener("pointerleave", () => hoverTo(null));
+for (const id of ["c_hr", "c_spd"]) {
+  $(id).addEventListener("pointermove", (e) => { if (hrGeo) hoverTo(Math.max(indexAt(sel.pred.t, hrGeo.invert(e.clientX)), 0)); });
+  $(id).addEventListener("pointerleave", () => hoverTo(null));
+}
 $("c_route").addEventListener("pointerdown", (e) => {
   const k = routeGeo?.nearest(e.clientX, e.clientY) ?? -1;
   if (k < 0) return;
@@ -223,7 +325,7 @@ $("c_route").addEventListener("pointerdown", (e) => {
 $("scrub").oninput = () => { setPlaying(false); t = ($("scrub").value / 1000) * sel.pred.t.at(-1); draw(); };
 [30, 60, 120].forEach((s) => { const b = document.createElement("button"); b.textContent = `${s}×`; b.className = s === speed ? "on" : "";
   b.onpointerdown = () => { speed = s; [...$("speeds").children].forEach((x) => x.classList.toggle("on", x === b)); }; $("speeds").append(b); });
-addEventListener("resize", () => sel && draw());
+addEventListener("resize", () => { if (sel) { draw(); drawHist(); } });
 wireDrop(document.body, $("pick"), async (files) => add(await readFiles(files)));
 const fx = new URLSearchParams(location.search).get("fixture");
 if (fx) add(await fixtureRuns(fx));

@@ -36,6 +36,7 @@ are the history the personalised model learns from.
 | File | Role |
 | --- | --- |
 | `route.js` | Draws the run's GPS route, coloured by heart rate (no map tiles, nothing leaves the browser) |
+| `features.js` | Display-only extras: heart-rate zones from a typed max HR, hill and stop tags. Never fed to the model |
 | `zip.js` | Opens Garmin's `.zip` downloads in the browser (built-in decompression) |
 | `fit.js` | Reads `.fit` files (records, session, compressed timestamps, developer fields) |
 | `quality.js` | The pipeline's quality rules (v2 + primary comparable tier), with plain-words reasons |
