@@ -37,7 +37,10 @@ header .grow { flex: 1; }
 .readouts { display: flex; gap: 40px; align-items: flex-end; padding: 12px 8px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .readouts .spacer { flex: 1; }
 .ro.hr .v { color: var(--hr); } .ro.accent .v { color: var(--accent); } .ro.dim .v { color: var(--ink2); }
-#c_hr { height: 340px; margin-top: 8px; } #c_spd { height: 110px; }
+#c_hr { height: 340px; margin-top: 8px; } #c_spd { height: 90px; } #c_alt { height: 100px; }
+#c_hr, #c_spd, #c_alt { cursor: ew-resize; touch-action: pan-y; }
+.routehead { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+@media (max-width: 760px) { #routemode.seg { display: inline-flex; } }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .routebox { padding-top: 16px; }
 #c_route { height: 300px; cursor: pointer; touch-action: none; border-radius: 12px; background: #19191b; }
@@ -121,10 +124,12 @@ header .grow { flex: 1; }
   </div>
   <div class="learn" id="learn" hidden></div>
   <div class="stage">
-    <div><canvas id="c_hr"></canvas><canvas id="c_spd"></canvas></div>
+    <div><canvas id="c_hr"></canvas><canvas id="c_spd"></canvas><canvas id="c_alt"></canvas></div>
     <div class="routebox" id="routebox">
+      <div class="routehead"><div class="seg" id="routemode" role="group" aria-label="Colour the route by"><button class="on" data-m="hr">Heart rate</button><button data-m="climb">Climb</button></div></div>
       <div class="routewrap"><canvas id="c_route" aria-label="Route, coloured by heart rate; hover to read it, click to jump there"></canvas><div class="tip" id="tip" hidden></div></div>
       <div class="routecap" id="routecap"></div>
+      <div class="zleg" id="climbleg" hidden></div>
       <div class="zones" id="zones" hidden><div class="zbar" id="zbar"></div><div class="zleg" id="zleg"></div></div>
       <div class="hist" id="hist" hidden><div class="k">How much your history helps, on this run</div><canvas id="c_hist"></canvas>
         <div class="routecap">Error with the newest 0, 1, 2… earlier runs. In the research the average fell from 12.5 bpm with no history to 7.4 with three earlier runs, then levelled off.</div></div>
@@ -142,7 +147,7 @@ header .grow { flex: 1; }
 <script type="module">
 import { analyse, readFiles, fixtureRuns, wireDrop, fmt, candidates, predictWith, LIMIT } from "./core.js";
 import { drawRoute } from "./route.js";
-import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments } from "./features.js";
+import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments, GRADE_BINS, gradeColor } from "./features.js";
 import { lineChart, indexAt, hrRange } from "./chart.js";
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -247,10 +252,11 @@ async function relearn() {
   setNote(); renderLearn(); drawHist(); draw();
 }
 function renderZones() {
-  $("routecap").textContent = (maxHR ? "Your route, coloured by zone as you go." : "Your route, coloured by heart rate as you go.") +
+  $("routecap").textContent = (routeMode === "climb" ? "Your route, coloured by how steep it is." : maxHR ? "Your route, coloured by zone as you go." : "Your route, coloured by heart rate as you go.") +
     " Hover to read it, click to jump there. Drawn here from your file; no map service sees it.";
-  $("zones").hidden = !maxHR;
-  if (!maxHR) return;
+  $("climbleg").hidden = routeMode !== "climb";
+  $("zones").hidden = !maxHR || routeMode === "climb";
+  if (!maxHR || routeMode === "climb") return;
   const mins = timeInZones(sel.pred.t, sel.pred.hr, maxHR), tot = mins.reduce((a, b) => a + b, 0) || 1;
   $("zbar").replaceChildren(...mins.map((m, z) => Object.assign(document.createElement("div"),
     { style: `flex:${m / tot};background:${ZONE_COLORS[z]}`, title: `Zone ${z + 1}: ${clock(m)}` })).filter((_, z) => mins[z] > 0));
@@ -268,7 +274,7 @@ function placeTip(k) {
   const tag = sel.tags.find((g) => k >= g.i0 && k <= g.i1);
   tip.innerHTML = "";
   tip.append(`${Math.round(p.hr[k])} bpm`, Object.assign(document.createElement("span"),
-    { textContent: `  ${Number.isFinite(p.speed30[k]) ? p.speed30[k].toFixed(1) : "–"} km/h  ${clock(p.t[k])}${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tag.text}` : ""}` }));
+    { textContent: `  ${Number.isFinite(p.speed30[k]) ? p.speed30[k].toFixed(1) : "–"} km/h  ${Number.isFinite(p.grade[k]) ? `${p.grade[k] >= 0 ? "+" : ""}${Math.round(p.grade[k] * 100)}%  ` : ""}${clock(p.t[k])}${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tag.text}` : ""}` }));
   const w = $("c_route").clientWidth;
   tip.style.left = `${Math.min(Math.max(pt.x, 70), w - 70)}px`; tip.style.top = `${pt.y}px`;
   tip.hidden = false;
@@ -314,7 +320,14 @@ function draw() {
     { y: p.hr, color: getVar("--hr"), width: 2, label: "You" }] });
   const sp = p.speed.filter(Number.isFinite);
   lineChart($("c_spd"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans: sel.tags, yRange: [0, Math.max(...sp) * 1.25], yLabel: "km/h",
-    xLabel: "Minutes", fill: "rgba(48,209,88,0.08)", lines: [{ y: p.speed, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
+    fill: "rgba(48,209,88,0.08)", lines: [{ y: p.speed, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
+  const al = sel.run.alt.filter(Number.isFinite);
+  if (al.length) {
+    const lo = Math.min(...al), hi = Math.max(...al), padA = Math.max((hi - lo) * 0.15, 5);
+    lineChart($("c_alt"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans: sel.tags, yRange: [lo - padA, hi + padA], yLabel: "",
+      xLabel: "Minutes", fill: "rgba(152,152,157,0.10)", lines: [{ y: sel.run.alt, color: getVar("--ink3"), width: 1.6, label: "Elevation" }] });
+  }
+  $("c_alt").hidden = !al.length;
   const has = i >= 0;
   $("r_hr").firstChild.textContent = has ? Math.round(p.hr[i]) : "–";
   $("r_pred").firstChild.textContent = has && Number.isFinite(p.personalised[i]) ? Math.round(p.personalised[i]) : "–";
@@ -322,7 +335,7 @@ function draw() {
   $("r_mb").firstChild.textContent = fmt.bpm(mb); $("r_mp").firstChild.textContent = fmt.bpm(mp);
   $("r_red").firstChild.textContent = Number.isFinite(mb) && Number.isFinite(mp) && mb > 0 ? Math.round((1 - mp / mb) * 100) : "–";
   routeGeo = drawRoute($("c_route"), { lat: sel.run.lat, lon: sel.run.lon, hr: p.hr, upTo: Math.max(i, 0), hover: hoverI,
-    colorOf: maxHR ? (k) => ZONE_COLORS[Math.max(zoneOf(p.hr[k], maxHR), 0)] : null });
+    colorOf: routeMode === "climb" ? (k) => gradeColor(p.grade[k]) : maxHR ? (k) => ZONE_COLORS[Math.max(zoneOf(p.hr[k], maxHR), 0)] : null });
   if (hoverI != null) placeTip(hoverI);
   $("scrub").value = Math.round((t / end) * 1000);
   $("clock").textContent = `${clock(t)} / ${clock(end)}`;
@@ -347,10 +360,31 @@ $("play").onpointerdown = () => { if (t >= sel.pred.t.at(-1)) t = 0; setPlaying(
 const hoverTo = (k) => { hoverI = k; if (k == null) $("tip").hidden = true; if (!playing) draw(); };
 $("c_route").addEventListener("pointermove", (e) => { const k = routeGeo?.nearest(e.clientX, e.clientY) ?? -1; hoverTo(k >= 0 ? k : null); });
 $("c_route").addEventListener("pointerleave", () => hoverTo(null));
-for (const id of ["c_hr", "c_spd"]) {
-  $(id).addEventListener("pointermove", (e) => { if (hrGeo) hoverTo(Math.max(indexAt(sel.pred.t, hrGeo.invert(e.clientX)), 0)); });
-  $(id).addEventListener("pointerleave", () => hoverTo(null));
+// Charts: hover to read a moment; press and drag to scrub, like the slider.
+let dragging = false;
+const scrubTo = (e) => { t = hrGeo.invert(e.clientX); draw(); };
+for (const id of ["c_hr", "c_spd", "c_alt"]) {
+  const el = $(id);
+  el.addEventListener("pointerdown", (e) => {
+    if (!hrGeo) return;
+    dragging = true; el.setPointerCapture(e.pointerId);
+    setPlaying(false); hoverI = null; $("tip").hidden = true; scrubTo(e);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!hrGeo) return;
+    if (dragging) scrubTo(e); else hoverTo(Math.max(indexAt(sel.pred.t, hrGeo.invert(e.clientX)), 0));
+  });
+  const stop = () => { dragging = false; };
+  el.addEventListener("pointerup", stop); el.addEventListener("pointercancel", stop);
+  el.addEventListener("pointerleave", () => { if (!dragging) hoverTo(null); });
 }
+let routeMode = "hr";
+$("climbleg").replaceChildren(...GRADE_BINS.map((b) => { const sp = document.createElement("span"); sp.innerHTML = `<i style="background:${b.color}"></i>`; sp.append(b.label); return sp; }));
+for (const b of $("routemode").children) b.onpointerdown = () => {
+  routeMode = b.dataset.m;
+  for (const x of $("routemode").children) x.classList.toggle("on", x === b);
+  renderZones(); draw();
+};
 $("c_route").addEventListener("pointerdown", (e) => {
   const k = routeGeo?.nearest(e.clientX, e.clientY) ?? -1;
   if (k < 0) return;

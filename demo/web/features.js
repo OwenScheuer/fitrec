@@ -57,3 +57,13 @@ export function tagSegments(p, alt) {
   }
   return out.sort((a, b) => a.x0 - b.x0);
 }
+
+// Route "Climb" view: steepness from the model's own 60 s grade input, down in blues, up in orange and red.
+export const GRADE_BINS = [
+  { lt: -0.04, color: "#64d2ff", label: "Steep down" },
+  { lt: -0.015, color: "#8fbfd6", label: "Down" },
+  { lt: 0.015, color: "#8e8e93", label: "Flat" },
+  { lt: 0.04, color: "#ff9f0a", label: "Up" },
+  { lt: Infinity, color: "#ff453a", label: "Steep up" },
+];
+export const gradeColor = (g) => (Number.isFinite(g) ? GRADE_BINS.find((b) => g < b.lt).color : GRADE_BINS[2].color);
