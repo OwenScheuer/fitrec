@@ -99,7 +99,7 @@ header .grow { flex: 1; }
 <section id="empty" class="empty">
   <h1>See my heart-rate model on your runs</h1>
   <p>Drop two or more runs from the last six months: the <b>.zip</b> files Garmin gives you, or the <b>.fit</b> files inside. The earlier runs teach the model how your heart responds; it then predicts the latest one.</p>
-  <label class="btn primary" for="pick">Choose files</label>
+  <div class="choose"><label class="btn primary" for="pick">Choose files</label><button type="button" id="sample">No .fit files? Try my runs</button></div>
   <div class="private" style="margin-top:12px">Everything runs in this browser. Your files are never uploaded.</div>
   <div class="how">One run: on Garmin Connect, open it, click the gear, then Export Original. Select several at once, or add them one at a time.<br>
     Lots of runs: drop your whole account export. Garmin: Account, Data Management, Export Your Data. Strava: Settings, My Account, Download or Delete Your Account. Other activities are skipped, and the newest 25 runs are used.</div>
@@ -119,7 +119,7 @@ header .grow { flex: 1; }
   <details class="unused" id="unused" hidden><summary></summary><ul></ul></details>
   <div class="stats" id="stats"></div>
   <div class="readouts">
-    <div class="ro hr"><div class="k">Your heart rate</div><div class="v" id="r_hr">–<small>bpm</small></div></div>
+    <div class="ro hr"><div class="k" id="k_hr">Your heart rate</div><div class="v" id="r_hr">–<small>bpm</small></div></div>
     <div class="ro accent pers"><div class="k">Personalised prediction</div><div class="v" id="r_pred">–<small>bpm</small></div></div>
     <div class="spacer"></div>
     <div class="ro dim"><div class="k">Population model, off by</div><div class="v" id="r_mb">–<small>bpm</small></div><div class="sub">average so far</div></div>
@@ -155,7 +155,7 @@ import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments, GRADE_BINS, g
 import { lineChart, indexAt, hrRange } from "./chart.js";
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let all = [], state = null, sel = null, t = 0, playing = false, last = null, speed = 60;
+let all = [], sample = false, state = null, sel = null, t = 0, playing = false, last = null, speed = 60;
 
 async function add(runs) {
   all = [...all, ...runs];
@@ -184,10 +184,13 @@ function render() {
     return;
   }
   $("empty").hidden = true; $("app").hidden = false;
+  document.querySelector("#app h1").textContent = sample ? "Sample runs" : "Your runs";
+  $("k_hr").textContent = sample ? "Owen's heart rate" : "Your heart rate";
   const first = shown.filter((r) => r.status === "history").length;
   $("sum").textContent = predicted.length
     ? `${predicted.length} run${predicted.length > 1 ? "s" : ""} predicted on this device` + (first ? `, plus your earliest, which the model learns from` : "")
     : "Add an earlier or later run from the same six months to see the personalised prediction";
+  if (sample) $("sum").textContent = `Sample: ${predicted.length} of Owen's runs predicted, route redrawn. Add files to use yours.`;
   $("runs").replaceChildren(...shown.map((r) => {
     const b = document.createElement("button");
     const sub = r.status === "history" ? "learns from this" : `${U.dist(r.summary?.distance_km, 1)} · ${fmt.dur(r.span)}`;
@@ -286,7 +289,7 @@ function renderStats() {
 }
 function renderZones() {
   $("routecap").textContent = (routeMode === "climb" ? "Your route, coloured by how steep it is." : maxHR ? "Your route, coloured by zone as you go." : "Your route, coloured by heart rate as you go.") +
-    " Hover to read it, click to jump there. Drawn here from your file; no map service sees it.";
+    " Hover to read it, click to jump there. " + (sample ? "For the sample the route is redrawn; the real one stays private." : "Drawn here from your file; no map service sees it.");
   $("climbleg").hidden = routeMode !== "climb";
   $("zones").hidden = !maxHR || routeMode === "climb";
   if (!maxHR || routeMode === "climb") return;
@@ -429,7 +432,21 @@ $("scrub").oninput = () => { setPlaying(false); t = ($("scrub").value / 1000) * 
   b.onpointerdown = () => { speed = s; [...$("speeds").children].forEach((x) => x.classList.toggle("on", x === b)); }; $("speeds").append(b); });
 addEventListener("resize", () => { if (sel) { draw(); drawHist(); } });
 const reading = (n) => { const msg = `Reading your files… ${n} activit${n === 1 ? "y" : "ies"} so far`; $(state?.predicted?.length ? "sum" : "err").textContent = msg; };
-wireDrop(document.body, $("pick"), async (files) => { reading(0); add(await readFiles(files, reading)); });
+wireDrop(document.body, $("pick"), async (files) => {
+  if (sample) { all = []; sample = false; }            // your own files replace the sample, never mix with it
+  reading(0); add(await readFiles(files, reading));
+});
+// The sample is 17 of Owen's own runs. Heart rate, timing, elevation and every step's distance are
+// real; the route is redrawn (demo/make_sample.mjs), so the files carry no real location.
+$("sample").onclick = async () => {
+  const b = $("sample"); b.disabled = true; $("err").textContent = "Loading the sample…";
+  try {
+    const names = await (await fetch("sample/index.json")).json();
+    const files = await Promise.all(names.map(async (n) => new File([await (await fetch("sample/" + n)).arrayBuffer()], n)));
+    all = []; sample = true; add(await readFiles(files, reading));
+  } catch { $("err").textContent = "The sample didn't load. Check your connection and try again."; }
+  b.disabled = false;
+};
 const fx = new URLSearchParams(location.search).get("fixture");
 if (fx) add(await fixtureRuns(fx));
 </script>

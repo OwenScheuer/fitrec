@@ -42,3 +42,6 @@ reports/experiments/*/figures/example_workouts.png
 # The web demo needs its package.json (ES modules); model bundles stay out (rebuilt by demo/web_bundle.py).
 !demo/web/package.json
 research-paper-evidence.zip
+
+# Demo sample runs: built from Owen's local runs by demo/make_sample.mjs at publish time, never tracked
+demo/web/sample/

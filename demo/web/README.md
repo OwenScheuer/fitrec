@@ -38,6 +38,7 @@ are the history the personalised model learns from.
 | --- | --- |
 | `route.js` | Draws the run's GPS route, coloured by heart rate (no map tiles, nothing leaves the browser) |
 | `features.js` | Display-only extras: heart-rate zones from a typed max HR, hill and stop tags. Never fed to the model |
+| `sample/` | The "Try my runs" sample: 17 of Owen's runs, built from the local runs by `publish_site.sh` (or `node demo/make_sample.mjs data/demo/garmin demo/web/sample`) and never tracked. Heart rate, timing, elevation and every step's length are real; the route is redrawn around 0.25° N 0.25° E, so no real location is published. Predictions are within 0.5 bpm of the original files (the .fit format rounds positions to about 1 cm). `check-zip.mjs` fails if any point lands outside that area |
 | `zip.js` | Opens Garmin's `.zip` downloads in the browser (built-in decompression) |
 | `fit.js` | Reads `.fit` files (records, session, compressed timestamps, developer fields) |
 | `quality.js` | The pipeline's quality rules (v2 + primary comparable tier), with plain-words reasons |

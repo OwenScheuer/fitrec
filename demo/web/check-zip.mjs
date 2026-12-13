@@ -97,4 +97,13 @@ expect(res.usable.length === 2 && res.overLimit === 0, "usable and over-limit co
 res = await analyse(await readFiles([file(basename(a), A), file(basename(b), Bf)]), 1);
 expect(res.usable.length === 1 && res.overLimit === 1 && res.predicted.length === 0 && res.usable[0].start === Math.max(...res.rows.map((r) => r.start ?? 0)), "limit keeps the newest run");
 
+// 10. The published sample: every run reads, several are predicted, and no point lies outside the
+// made-up area within ~75 km of 0.25 N 0.25 E (so no real route can have slipped in).
+const sdir = new URL("./sample/", import.meta.url), snames = JSON.parse(readFileSync(new URL("index.json", sdir)));
+const sruns = await readFiles(snames.map((n) => file(n, readFileSync(new URL(n, sdir)))));
+const spts = sruns.flatMap((r) => (r.lat ?? []).map((v, i) => [v, r.lon[i]])).filter(([v, w]) => v != null && w != null);
+expect(snames.length === 17 && spts.length > 1000 && spts.every(([v, w]) => Math.abs(v - 0.25) < 0.7 && Math.abs(w - 0.25) < 0.7), "sample has no real location");
+res = await analyse(sruns);
+expect(res.predicted.length >= 6, "sample predicts several runs");
+
 console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);

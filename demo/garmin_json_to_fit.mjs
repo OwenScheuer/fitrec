@@ -3,10 +3,8 @@
 // Local only: reads git-ignored data and writes outside the repo.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-const [src, dst] = process.argv.slice(2);
-mkdirSync(dst, { recursive: true });
 const FIT_EPOCH = 631065600;
-function encode(run) {
+export function encode(run) {
   const bytes = [], u8 = (v) => bytes.push(v & 0xff), u16 = (v) => (u8(v), u8(v >> 8)), u32 = (v) => [0, 8, 16, 24].forEach((s) => u8(v >>> s));
   const def = (local, global, fields) => { u8(0x40 | local); u8(0); u8(0); u16(global); u8(fields.length); for (const [n, sz, t] of fields) { u8(n); u8(sz); u8(t); } };
   const semi = (d) => (d == null ? 0x7fffffff : Math.round(d / (180 / 2 ** 31)) | 0);
@@ -20,14 +18,21 @@ function encode(run) {
   dv.setUint8(0, 14); dv.setUint8(1, 0x20); dv.setUint16(2, 2132, true); dv.setUint32(4, body.length, true); head.set([0x2e, 0x46, 0x49, 0x54], 8);
   const file = new Uint8Array(14 + body.length + 2); file.set(head); file.set(body, 14); return file;
 }
-let n = 0;
-for (const f of readdirSync(src).filter((x) => x.endsWith(".json")).sort()) {
-  const d = JSON.parse(readFileSync(join(src, f))), x = d.series, ok = [];
+export function loadRun(path) {
+  const d = JSON.parse(readFileSync(path)), x = d.series, ok = [];
   x.directTimestamp.forEach((t, i) => { if (t != null) ok.push(i); });
   const pick = (k) => ok.map((i) => (x[k]?.[i] == null ? null : x[k][i]));
-  const run = { ts: ok.map((i) => Math.round(x.directTimestamp[i] / 1000)), hr: pick("directHeartRate").map((v) => (v == null ? null : Math.round(v))),
-    lat: pick("directLatitude"), lon: pick("directLongitude"), alt: pick("directElevation"), distance_m: d.summary.distance_m ?? 0, ascent: d.summary.ascent };
-  const day = d.summary.started_at.slice(0, 10);
-  writeFileSync(join(dst, `${day}_${d.summary.id}.fit`), encode(run)); n++;
+  return { ts: ok.map((i) => Math.round(x.directTimestamp[i] / 1000)), hr: pick("directHeartRate").map((v) => (v == null ? null : Math.round(v))),
+    lat: pick("directLatitude"), lon: pick("directLongitude"), alt: pick("directElevation"), distance_m: d.summary.distance_m ?? 0, ascent: d.summary.ascent,
+    day: d.summary.started_at.slice(0, 10), id: d.summary.id };
 }
-console.log(`${n} files written to ${dst}`);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [src, dst] = process.argv.slice(2);
+  mkdirSync(dst, { recursive: true });
+  let n = 0;
+  for (const f of readdirSync(src).filter((x) => x.endsWith(".json")).sort()) {
+    const run = loadRun(join(src, f));
+    writeFileSync(join(dst, `${run.day}_${run.id}.fit`), encode(run)); n++;
+  }
+  console.log(`${n} files written to ${dst}`);
+}

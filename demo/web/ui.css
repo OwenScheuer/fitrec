@@ -49,3 +49,4 @@ input[type=file] { display: none; }
 
 /* hidden always wins, even over components that set their own display */
 [hidden] { display: none !important; }
+.empty .choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
