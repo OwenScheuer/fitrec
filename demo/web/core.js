@@ -59,8 +59,8 @@ function runningMae(p, key) {
 // Runs (from readFiles, or a dev fixture) -> one entry per run, newest first:
 //   status "predicted": has history, so the model ran;  "history": usable, but nothing earlier;
 //   "rejected": failed a rule, with words for why.
-export const SHOW = 40;
-export async function analyse(runs) {
+export const LIMIT = 25;                           // most runs one visit uses, newest first
+export async function analyse(runs, limit = LIMIT) {
   const bundle = await getBundle();
   const seen = new Set(), rows = [];
   for (const r of runs) {
@@ -77,7 +77,10 @@ export async function analyse(runs) {
   const live = rows.filter((x) => x.status === "pending");
   dropOverlaps(live);
   for (const x of live) if (x.reason) { x.status = "rejected"; x.why = REASON_TEXT[x.reason] ?? x.reason; }
-  const usable = live.filter((x) => x.status === "pending");
+  // Limit: the newest LIMIT usable runs. Older ones are left out (counted in one line, not listed).
+  const fresh = live.filter((x) => x.status === "pending").sort((a, b) => b.start - a.start);
+  for (const x of fresh.slice(limit)) { x.status = "rejected"; x.why = `over the ${limit}-run limit`; x.quiet = true; x.overLimit = true; }
+  const usable = fresh.slice(0, limit);
   const t0 = performance.now();
   const preds = new Map(predict(usable.map((x) => x.run), bundle).map((p) => [p.id, p]));
   const ms = performance.now() - t0;
@@ -96,11 +99,9 @@ export async function analyse(runs) {
     x.running = { population: runningMae(p, "population"), personalised: runningMae(p, "personalised") };
   }
   rows.sort((a, b) => (b.start ?? -1) - (a.start ?? -1));
-  // Every usable run counts as history, but only the newest SHOW get a tab, so a whole account
-  // export stays quick to browse.
   const usable2 = rows.filter((x) => x.status === "predicted" || x.status === "history");
-  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted"), usable: usable2,
-    shown: usable2.slice(0, SHOW), hidden: Math.max(usable2.length - SHOW, 0) };
+  return { rows, ms, predicted: rows.filter((x) => x.status === "predicted"), usable: usable2, shown: usable2,
+    overLimit: rows.filter((x) => x.overLimit).length };
 }
 
 // Earlier runs the model may learn from for this target: ending inside the six-month window before it

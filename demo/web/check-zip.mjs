@@ -91,6 +91,10 @@ expect(seen.at(-1) === 2, "progress reports the activities read");
 const strava = zip([{ name: "activities/111.fit.gz", data: gzipSync(A) }, { name: "activities.csv", data: Buffer.from("x") }], true);
 res = await analyse(await readFiles([file("strava.zip", strava), file("222.fit.gz", gzipSync(Bf))]));
 expect(res.predicted.length === 1, "Strava archive (.fit.gz, zipped and loose)");
-expect(res.usable.length === 2 && res.hidden === 0, "usable and hidden counts");
+expect(res.usable.length === 2 && res.overLimit === 0, "usable and over-limit counts");
+
+// 9. Run limit: only the newest `limit` usable runs are used; older ones are counted, not listed.
+res = await analyse(await readFiles([file(basename(a), A), file(basename(b), Bf)]), 1);
+expect(res.usable.length === 1 && res.overLimit === 1 && res.predicted.length === 0 && res.usable[0].start === Math.max(...res.rows.map((r) => r.start ?? 0)), "limit keeps the newest run");
 
 console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);

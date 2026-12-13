@@ -97,7 +97,7 @@ header .grow { flex: 1; }
   <label class="btn primary" for="pick">Choose files</label>
   <div class="private" style="margin-top:12px">Everything runs in this browser. Your files are never uploaded.</div>
   <div class="how">One run: on Garmin Connect, open it, click the gear, then Export Original. Select several at once, or add them one at a time.<br>
-    Lots of runs: drop your whole account export. Garmin: Account, Data Management, Export Your Data. Strava: Settings, My Account, Download or Delete Your Account. Other activities are skipped.</div>
+    Lots of runs: drop your whole account export. Garmin: Account, Data Management, Export Your Data. Strava: Settings, My Account, Download or Delete Your Account. Other activities are skipped, and the newest 25 runs are used.</div>
   <ul id="added" class="added"></ul>
   <div id="err" class="error"></div>
 </section>
@@ -140,7 +140,7 @@ header .grow { flex: 1; }
 </div>
 
 <script type="module">
-import { analyse, readFiles, fixtureRuns, wireDrop, fmt, candidates, predictWith } from "./core.js";
+import { analyse, readFiles, fixtureRuns, wireDrop, fmt, candidates, predictWith, LIMIT } from "./core.js";
 import { drawRoute } from "./route.js";
 import { ZONE_COLORS, zoneOf, zoneBands, timeInZones, tagSegments } from "./features.js";
 import { lineChart, indexAt, hrRange } from "./chart.js";
@@ -156,7 +156,7 @@ async function add(runs) {
 function render() {
   const { rows, predicted, shown } = state;
   const unused = rows.filter((r) => r.status === "rejected" && !r.quiet);
-  const quiet = rows.filter((r) => r.quiet).length;
+  const quiet = rows.filter((r) => r.quiet && !r.overLimit).length;
   // The page only opens once the personalised model has something to do: a run with an earlier
   // run of yours (within six months) to learn from. Until then it's the drop zone and a list.
   if (!predicted.length) {
@@ -186,9 +186,9 @@ function render() {
     b.onpointerdown = () => choose(r);
     return b;
   }));
-  $("unused").hidden = !unused.length && !quiet && !state.hidden;
+  $("unused").hidden = !unused.length && !quiet && !state.overLimit;
   $("unused").querySelector("summary").textContent = [unused.length && `${unused.length} not used`,
-    quiet && `${quiet} other activities skipped`, state.hidden && `${state.hidden} older runs used as history only`].filter(Boolean).join(", ");
+    quiet && `${quiet} other activities skipped`, state.overLimit && `${state.overLimit} older runs left out (newest ${LIMIT} used)`].filter(Boolean).join(", ");
   $("unused").querySelector("ul").replaceChildren(...unused.map((r) => Object.assign(document.createElement("li"),
     { textContent: `${r.start ? fmt.date(r.start) : r.name}: ${r.why}` })));
   choose(shown.find((r) => r.id === sel?.id) ?? predicted[0] ?? shown[0]);
