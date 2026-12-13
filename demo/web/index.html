@@ -40,7 +40,7 @@ header .grow { flex: 1; }
 #c_hr { height: 340px; margin-top: 8px; } #c_spd { height: 90px; } #c_alt { height: 100px; }
 #c_hr, #c_spd, #c_alt { cursor: ew-resize; touch-action: pan-y; }
 .routehead { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-@media (max-width: 760px) { #routemode.seg { display: inline-flex; } }
+@media (max-width: 760px) { #routemode.seg, #units.seg { display: inline-flex; } }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .routebox { padding-top: 16px; }
 #c_route { height: 300px; cursor: pointer; touch-action: none; border-radius: 12px; background: #19191b; }
@@ -112,6 +112,7 @@ header .grow { flex: 1; }
     <div class="grow"><h1>Your runs</h1><div class="meta" id="sum"></div></div>
     <label class="maxhr" title="Optional. Shows heart-rate zones on the chart and the route. Stays in this browser."><span>Zones from max HR</span>
       <input id="maxhr" type="number" inputmode="numeric" min="120" max="230" placeholder="e.g. 195" aria-label="Your maximum heart rate, for zones"></label>
+    <div class="seg" id="units" role="group" aria-label="Units"><button data-u="km">km</button><button data-u="mi">mi</button></div>
     <label class="btn" for="pick">Add files</label>
   </header>
   <div class="runs" id="runs"></div>
@@ -173,7 +174,7 @@ function render() {
     $("added").replaceChildren(...rows.filter((r) => !r.quiet).slice(0, 20).map((r) => {
       const li = document.createElement("li");
       li.innerHTML = `<span></span><span></span>`;
-      li.children[0].textContent = r.start ? `${fmt.date(r.start)}${r.summary ? ", " + fmt.km(r.summary.distance_km) : ""}` : r.name;
+      li.children[0].textContent = r.start ? `${fmt.date(r.start)}${r.summary ? ", " + U.dist(r.summary.distance_km, 1) : ""}` : r.name;
       li.children[1].textContent = r.status === "history" ? "ready" : r.why;
       return li;
     }));
@@ -189,7 +190,7 @@ function render() {
     : "Add an earlier or later run from the same six months to see the personalised prediction";
   $("runs").replaceChildren(...shown.map((r) => {
     const b = document.createElement("button");
-    const sub = r.status === "history" ? "learns from this" : `${fmt.km(r.summary?.distance_km)} · ${fmt.dur(r.span)}`;
+    const sub = r.status === "history" ? "learns from this" : `${U.dist(r.summary?.distance_km, 1)} · ${fmt.dur(r.span)}`;
     b.innerHTML = `<span class="d">${fmt.date(r.start)}</span><span class="s">${sub}</span>`;
     b.onpointerdown = () => choose(r);
     return b;
@@ -202,6 +203,22 @@ function render() {
   choose(shown.find((r) => r.id === sel?.id) ?? predicted[0] ?? shown[0]);
 }
 let off = new Set(), routeGeo = null, hrGeo = null, hoverI = null;
+// Units: km/m or mi/ft. Remembered in this browser; first visit follows the browser's region.
+const UNITS = { km: { f: 1, d: "km", s: "km/h", e: 1, el: "m" }, mi: { f: 0.621371, d: "mi", s: "mph", e: 3.28084, el: "ft" } };
+let U = null;
+function setUnits(u) {
+  U = { ...UNITS[u], key: u, dist: (k, dp) => (k == null ? "" : `${(k * UNITS[u].f).toFixed(dp)} ${UNITS[u].d}`) };
+  localStorage.setItem("fitrec.units", u);
+  for (const b of $("units").children) b.classList.toggle("on", b.dataset.u === u);
+}
+const tagText = (g) => (g.kind === "hill" ? `Hill +${Math.round(g.climb * U.e)} ${U.el}` : g.text);
+setUnits(localStorage.getItem("fitrec.units") ?? (/-US$/.test(navigator.language) ? "mi" : "km"));
+for (const b of $("units").children) b.onpointerdown = () => {
+  setUnits(b.dataset.u);
+  if (!sel) return;
+  [...$("runs").children].forEach((el, i) => { const r = state.shown[i]; if (r.status !== "history") el.querySelector(".s").textContent = `${U.dist(r.summary?.distance_km, 1)} · ${fmt.dur(r.span)}`; });
+  renderStats(); draw();
+};
 let maxHR = Number(localStorage.getItem("fitrec.maxhr")) || null;
 $("maxhr").value = maxHR ?? "";
 $("maxhr").oninput = () => {
@@ -258,12 +275,12 @@ async function relearn() {
 }
 function renderStats() {
   const s = runStats(sel.run, sel.pred, sel.km), hills = sel.tags.filter((g) => g.kind === "hill").length, stops = sel.tags.filter((g) => g.text === "Stop").length, slow = sel.tags.filter((g) => g.text === "Slowed").length;
-  const pace = Number.isFinite(s.pace) ? `${Math.floor(s.pace / 60)}:${String(Math.round(s.pace % 60)).padStart(2, "0")}` : "–";
+  const pu = s.pace / U.f, pace = Number.isFinite(pu) ? `${Math.floor(pu / 60)}:${String(Math.round(pu % 60)).padStart(2, "0")}` : "–";
   const hms = (x) => { const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), q = Math.round(x % 60); return h ? `${h}:${String(m).padStart(2, "0")}:${String(q).padStart(2, "0")}` : `${m}:${String(q).padStart(2, "0")}`; };
   const item = (v, label) => { const sp = document.createElement("span"); const b = document.createElement("b"); b.textContent = v; sp.append(b, label); return sp; };
-  $("stats").replaceChildren(item(`${s.dist.toFixed(2)}`, "km"), item(hms(s.secs), "time"), item(pace, "/km"),
+  $("stats").replaceChildren(item(`${(s.dist * U.f).toFixed(2)}`, U.d), item(hms(s.secs), "time"), item(pace, `/${U.d}`),
     item(Number.isFinite(s.avgHr) ? Math.round(s.avgHr) : "–", "bpm average"),
-    ...(s.climb != null ? [item(`+${Math.round(s.climb)}`, "m climb")] : []),
+    ...(s.climb != null ? [item(`+${Math.round(s.climb * U.e)}`, `${U.el} climb`)] : []),
     ...(hills || stops || slow ? [item([hills && `${hills} hill${hills > 1 ? "s" : ""}`, stops && `${stops} stop${stops > 1 ? "s" : ""}`,
       slow && `${slow} slowdown${slow > 1 ? "s" : ""}`].filter(Boolean).join(", "), "")] : []));
 }
@@ -290,7 +307,7 @@ function placeTip(k) {
   const tag = sel.tags.find((g) => k >= g.i0 && k <= g.i1);
   tip.innerHTML = "";
   tip.append(`${Math.round(p.hr[k])} bpm`, Object.assign(document.createElement("span"),
-    { textContent: `  ${Number.isFinite(p.speed30[k]) ? p.speed30[k].toFixed(1) : "–"} km/h  ${Number.isFinite(p.grade[k]) ? `${p.grade[k] >= 0 ? "+" : ""}${Math.round(p.grade[k] * 100)}%  ` : ""}${clock(p.t[k])}  ${sel.km[k].toFixed(2)} km${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tag.text}` : ""}` }));
+    { textContent: `  ${Number.isFinite(p.speed30[k]) ? (p.speed30[k] * U.f).toFixed(1) : "–"} ${U.s}  ${Number.isFinite(p.grade[k]) ? `${p.grade[k] >= 0 ? "+" : ""}${Math.round(p.grade[k] * 100)}%  ` : ""}${clock(p.t[k])}  ${U.dist(sel.km[k], 2)}${z >= 0 ? `  Z${z + 1}` : ""}${tag ? `  ${tagText(tag)}` : ""}` }));
   const w = $("c_route").clientWidth;
   tip.style.left = `${Math.min(Math.max(pt.x, 70), w - 70)}px`; tip.style.top = `${pt.y}px`;
   tip.hidden = false;
@@ -330,18 +347,18 @@ function draw() {
   const i = indexAt(x, t);
   const hov = hoverI != null ? x[hoverI] : null;
   hrGeo = lineChart($("c_hr"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), yRange: hrRange(p), yLabel: "Heart rate (bpm)",
-    bands: maxHR ? zoneBands(maxHR) : null, spans: sel.tags, spanLabels: true, lines: [
+    bands: maxHR ? zoneBands(maxHR) : null, spans: sel.tags.map((g) => ({ ...g, text: tagText(g) })), spanLabels: true, lines: [
     { y: p.population, color: getVar("--base"), width: 1.6, dash: [5, 4], label: "Population" },
     { y: p.personalised, color: getVar("--accent"), width: 2.4, label: "Personalised" },
     { y: p.hr, color: getVar("--hr"), width: 2, label: "You" }] });
-  const sp = p.speed.filter(Number.isFinite);
-  lineChart($("c_spd"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans: sel.tags, yRange: [0, Math.max(...sp) * 1.25], yLabel: "km/h",
-    fill: "rgba(48,209,88,0.08)", lines: [{ y: p.speed, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
-  const al = sel.run.alt.filter(Number.isFinite);
+  const spd = p.speed.map((v) => v * U.f), sp = spd.filter(Number.isFinite), spans = sel.tags.map((g) => ({ ...g, text: tagText(g) }));
+  lineChart($("c_spd"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans, yRange: [0, Math.max(...sp) * 1.25], yLabel: U.s,
+    fill: "rgba(48,209,88,0.08)", lines: [{ y: spd, color: getVar("--speed"), width: 1.8, label: "Speed" }] });
+  const alt = sel.run.alt.map((v) => (v == null ? v : v * U.e)), al = alt.filter(Number.isFinite);
   if (al.length) {
     const lo = Math.min(...al), hi = Math.max(...al), padA = Math.max((hi - lo) * 0.15, 5);
-    lineChart($("c_alt"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans: sel.tags, yRange: [lo - padA, hi + padA], yLabel: "",
-      xLabel: "Minutes", fill: "rgba(152,152,157,0.10)", lines: [{ y: sel.run.alt, color: getVar("--ink3"), width: 1.6, label: "Elevation" }] });
+    lineChart($("c_alt"), { x, upTo: t, cursor: hov ?? (playing || t < end ? t : null), spans, yRange: [lo - padA, hi + padA], yLabel: "",
+      xLabel: "Minutes", fill: "rgba(152,152,157,0.10)", lines: [{ y: alt, color: getVar("--ink3"), width: 1.6, label: `Elevation (${U.el})` }] });
   }
   $("c_alt").hidden = !al.length;
   const has = i >= 0;
@@ -355,7 +372,7 @@ function draw() {
   if (hoverI != null) placeTip(hoverI);
   $("scrub").value = Math.round((t / end) * 1000);
   $("clock").replaceChildren(clock(t), Object.assign(document.createElement("span"), { className: "cl-end", textContent: ` / ${clock(end)}` }),
-    `  ·  ${(sel.km[Math.max(i, 0)] ?? 0).toFixed(2)} km`);
+    `  ·  ${U.dist(sel.km[Math.max(i, 0)] ?? 0, 2)}`);
   $("play").textContent = playing ? "Pause" : (t >= end ? "Replay" : "Play");
 }
 const clock = (m) => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, "0")}`;

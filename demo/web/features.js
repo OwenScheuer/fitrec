@@ -46,7 +46,7 @@ export function tagSegments(p, alt) {
   };
   for (const [a, b] of spans((i) => p.grade[i] >= 0.03, 1)) {
     const climb = Number.isFinite(alt?.[b]) && Number.isFinite(alt?.[a]) ? Math.round(alt[b] - alt[a]) : null;
-    if (climb >= 8) out.push({ kind: "hill", x0: t[a], x1: t[b], i0: a, i1: b, text: `Hill +${climb} m` });
+    if (climb >= 8) out.push({ kind: "hill", x0: t[a], x1: t[b], i0: a, i1: b, climb, text: `Hill +${climb} m` });
   }
   const moving = p.speed30.filter((v, i) => Number.isFinite(v) && t[i] > 1).sort((a, b) => a - b);
   const typical = moving[Math.floor(moving.length / 2)] ?? 0;
