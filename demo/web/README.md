@@ -18,6 +18,7 @@ node demo/web/check.mjs                       # predictions vs own_runs.py and s
 node demo/web/check-quality.mjs               # quality rules vs the pipeline, all 17 runs
 node demo/web/check-fit.mjs                   # .fit reader round trip (synthetic file)
 node demo/web/check-zip.mjs a.fit b.fit       # Garmin .zip intake, duplicates, junk files (two real runs)
+node demo/garmin_json_to_fit.mjs data/demo/garmin ~/Downloads/"FitRec runs"   # your own Garmin JSON runs as .fit files to drop in
 
 # 3. Look at it
 python3 -m http.server 8931 --bind 127.0.0.1  # then open one of:

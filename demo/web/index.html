@@ -157,7 +157,9 @@ function render() {
   const { rows, predicted, shown } = state;
   const unused = rows.filter((r) => r.status === "rejected" && !r.quiet);
   const quiet = rows.filter((r) => r.quiet).length;
-  if (!shown.length) {
+  // The page only opens once the personalised model has something to do: a run with an earlier
+  // run of yours (within six months) to learn from. Until then it's the drop zone and a list.
+  if (!predicted.length) {
     $("empty").hidden = false; $("app").hidden = true;
     const ok = rows.filter((r) => r.status === "history").length;
     $("added").replaceChildren(...rows.filter((r) => !r.quiet).slice(0, 20).map((r) => {
@@ -167,7 +169,8 @@ function render() {
       li.children[1].textContent = r.status === "history" ? "ready" : r.why;
       return li;
     }));
-    $("err").textContent = !rows.length ? "" : ok ? "Add at least one more run from the same six months." :
+    $("err").textContent = !rows.length ? "" : ok === 1 ? "One run ready. Add another from the six months around it: the model learns from your earlier runs, so it needs at least two." :
+      ok > 1 ? "These runs are more than six months apart, so none can learn from another. Add runs closer together." :
       "None of these can be used yet. Add other runs.";
     return;
   }
@@ -357,7 +360,7 @@ $("scrub").oninput = () => { setPlaying(false); t = ($("scrub").value / 1000) * 
 [30, 60, 120].forEach((s) => { const b = document.createElement("button"); b.textContent = `${s}×`; b.className = s === speed ? "on" : "";
   b.onpointerdown = () => { speed = s; [...$("speeds").children].forEach((x) => x.classList.toggle("on", x === b)); }; $("speeds").append(b); });
 addEventListener("resize", () => { if (sel) { draw(); drawHist(); } });
-const reading = (n) => { const msg = `Reading your files… ${n} activit${n === 1 ? "y" : "ies"} so far`; $(state?.shown?.length ? "sum" : "err").textContent = msg; };
+const reading = (n) => { const msg = `Reading your files… ${n} activit${n === 1 ? "y" : "ies"} so far`; $(state?.predicted?.length ? "sum" : "err").textContent = msg; };
 wireDrop(document.body, $("pick"), async (files) => { reading(0); add(await readFiles(files, reading)); });
 const fx = new URLSearchParams(location.search).get("fixture");
 if (fx) add(await fixtureRuns(fx));
