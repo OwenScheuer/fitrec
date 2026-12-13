@@ -23,9 +23,18 @@ header .grow { flex: 1; }
 .readouts .spacer { flex: 1; }
 .ro.hr .v { color: var(--hr); } .ro.accent .v { color: var(--accent); } .ro.dim .v { color: var(--ink2); }
 #c_hr { height: 340px; margin-top: 8px; } #c_spd { height: 110px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.routebox { padding-top: 16px; }
+#c_route { height: 300px; cursor: pointer; touch-action: none; border-radius: 12px; background: #19191b; }
+.routecap { font-size: 11px; color: var(--ink4); margin-top: 8px; line-height: 1.4; }
+.learn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; font-size: 13px; color: var(--ink3); }
+.learn button { height: 28px; border-radius: 14px; padding: 0 12px; font-size: 12px; }
+.learn button.off { color: var(--ink4); text-decoration: line-through; background: transparent; border-style: dashed; }
+.learn .delta { color: var(--ink2); font-variant-numeric: tabular-nums; }
 .bar { display: flex; align-items: center; gap: 12px; padding: 8px; border-top: 1px solid var(--rule); }
 .clock { font: 500 13px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; color: var(--ink2); min-width: 110px; text-align: right; }
 .note { font-size: 11px; color: var(--ink4); padding: 6px 8px; line-height: 1.4; }
+@media (max-width: 960px) { .stage { grid-template-columns: 1fr; } #c_route { height: 260px; } }
 @media (max-width: 760px) {
   .readouts { flex-wrap: wrap; gap: 16px 24px; } .readouts .spacer { display: none; }
   .v { font-size: 26px; } #c_hr { height: 260px; } .seg { display: none; } .clock { min-width: 0; }
@@ -61,8 +70,12 @@ header .grow { flex: 1; }
     <div class="ro dim pers"><div class="k">Personalised, off by</div><div class="v" id="r_mp">–<small>bpm</small></div><div class="sub">average so far</div></div>
     <div class="ro pers"><div class="k">Error cut</div><div class="v" id="r_red">–<small>%</small></div><div class="sub">this run only</div></div>
   </div>
-  <canvas id="c_hr"></canvas>
-  <canvas id="c_spd"></canvas>
+  <div class="learn" id="learn" hidden></div>
+  <div class="stage">
+    <div><canvas id="c_hr"></canvas><canvas id="c_spd"></canvas></div>
+    <div class="routebox" id="routebox"><canvas id="c_route" aria-label="Route, coloured by heart rate; click to jump there"></canvas>
+      <div class="routecap">Your route, coloured by heart rate as you go. Click anywhere on it to jump there. Drawn here from your file; no map service sees it.</div></div>
+  </div>
   <div class="bar">
     <button id="play" class="primary" style="min-width:84px">Play</button>
     <div class="seg" id="speeds"></div>
@@ -73,7 +86,8 @@ header .grow { flex: 1; }
 </div>
 
 <script type="module">
-import { analyse, readFiles, fixtureRuns, wireDrop, fmt } from "./core.js";
+import { analyse, readFiles, fixtureRuns, wireDrop, fmt, candidates, predictWith } from "./core.js";
+import { drawRoute } from "./route.js";
 import { lineChart, indexAt, hrRange } from "./chart.js";
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -119,16 +133,49 @@ function render() {
     { textContent: `${r.start ? fmt.date(r.start) : r.name}: ${r.why}` })));
   choose(shown.find((r) => r.id === sel?.id) ?? predicted[0] ?? shown[0]);
 }
+let off = new Set(), routeGeo = null;
 function choose(r) {
-  sel = r; t = 0;
+  if (r._full) Object.assign(r, r._full);           // switching back undoes any runs switched off
+  sel = r; t = 0; off = new Set();
+  renderLearn();
   [...$("runs").children].forEach((b, i) => b.classList.toggle("on", state.shown[i] === r));
+  setNote();
+  setPlaying(!reduce); draw();
+}
+function setNote() {
+  const r = sel;
   const solo = r.status === "history";
   $("app").classList.toggle("solo", solo);
-  $("note").textContent = solo
+  $("note").textContent = solo && candidates(r, state.shown).length
+    ? "Every earlier run is switched off, so the personalised model has nothing to learn from. Only the population model is left; switch a run back on above."
+    : solo
     ? "This is your earliest run here, so the personalised model has nothing earlier to learn from. It only learns from runs before the one it predicts, so this run becomes history for your later ones. Shown: your heart rate against the population model."
     : `Predicted from ${r.pred.prior_runs} earlier run${r.pred.prior_runs > 1 ? "s" : ""} of yours. ` +
       `This run's heart rate is never shown to the model. One run is an anecdote: across 78 held-out athletes the average was 14.05 bpm (population) vs 7.14 (personalised).`;
-  setPlaying(!reduce); draw();
+}
+function renderLearn() {
+  const cands = candidates(sel, state.shown);
+  $("learn").hidden = !cands.length;
+  if (!cands.length) return;
+  const label = Object.assign(document.createElement("span"), { textContent: "Learning from" });
+  const chips = cands.map((h) => {
+    const b = document.createElement("button");
+    b.textContent = fmt.date(h.start); b.className = off.has(h.id) ? "off" : "";
+    b.title = off.has(h.id) ? "Let the model learn from this run" : "Hide this run from the model";
+    b.onpointerdown = () => { off.has(h.id) ? off.delete(h.id) : off.add(h.id); relearn(); };
+    return b;
+  });
+  const used = cands.length - off.size;
+  const d = Object.assign(document.createElement("span"), { className: "delta",
+    textContent: used ? `${used} earlier run${used > 1 ? "s" : ""}: off by ${fmt.bpm(sel.mae.personalised)} bpm` : "No earlier runs: population model only" });
+  $("learn").replaceChildren(label, ...chips, d);
+}
+async function relearn() {
+  sel._full ??= { pred: sel.pred, mae: sel.mae, running: sel.running, status: sel.status };
+  const hist = candidates(sel, state.shown).filter((h) => !off.has(h.id));
+  Object.assign(sel, await predictWith(sel, hist));
+  sel.status = hist.length ? "predicted" : "history";
+  setNote(); renderLearn(); draw();
 }
 function draw() {
   const p = sel.pred, x = p.t, end = x.at(-1);
@@ -147,6 +194,7 @@ function draw() {
   const mb = has ? sel.running.population[i] : NaN, mp = has ? sel.running.personalised[i] : NaN;
   $("r_mb").firstChild.textContent = fmt.bpm(mb); $("r_mp").firstChild.textContent = fmt.bpm(mp);
   $("r_red").firstChild.textContent = Number.isFinite(mb) && Number.isFinite(mp) && mb > 0 ? Math.round((1 - mp / mb) * 100) : "–";
+  routeGeo = drawRoute($("c_route"), { lat: sel.run.lat, lon: sel.run.lon, hr: p.hr, upTo: Math.max(i, 0) });
   $("scrub").value = Math.round((t / end) * 1000);
   $("clock").textContent = `${clock(t)} / ${clock(end)}`;
   $("play").textContent = playing ? "Pause" : (t >= end ? "Replay" : "Play");
@@ -167,6 +215,11 @@ function tick(now) {
   draw(); requestAnimationFrame(tick);
 }
 $("play").onpointerdown = () => { if (t >= sel.pred.t.at(-1)) t = 0; setPlaying(!playing); };
+$("c_route").addEventListener("pointerdown", (e) => {
+  const k = routeGeo?.nearest(e.clientX, e.clientY) ?? -1;
+  if (k < 0) return;
+  setPlaying(false); t = sel.pred.t[k]; draw();
+});
 $("scrub").oninput = () => { setPlaying(false); t = ($("scrub").value / 1000) * sel.pred.t.at(-1); draw(); };
 [30, 60, 120].forEach((s) => { const b = document.createElement("button"); b.textContent = `${s}×`; b.className = s === speed ? "on" : "";
   b.onpointerdown = () => { speed = s; [...$("speeds").children].forEach((x) => x.classList.toggle("on", x === b)); }; $("speeds").append(b); });

@@ -93,6 +93,25 @@ export async function analyse(runs) {
     shown: rows.filter((x) => x.status === "predicted" || x.status === "history") };
 }
 
+// Earlier runs the model may learn from for this target: ending inside the six-month window before it
+// starts (history.history_index), newest first.
+export function candidates(target, shown, windowDays = 182.625) {
+  const lo = target.start - windowDays * 86400;
+  return shown.filter((r) => r !== target && r.start + r.span <= target.start && r.start + r.span > lo)
+    .sort((a, b) => b.start - a.start);
+}
+
+// One run predicted from a chosen subset of its earlier runs (the visitor can switch runs off).
+// The model is unchanged; it simply sees fewer prior workouts, like Exp 003's history curve.
+export async function predictWith(target, history) {
+  const bundle = await getBundle();
+  const p = predict([...history.map((h) => h.run), target.run], bundle).find((x) => x.id === target.id)
+    ?? populationOnly(target.run, bundle);
+  const solo = p.prior_runs === 0;
+  return { pred: p, mae: { population: mae(p, "population"), personalised: solo ? NaN : mae(p, "personalised") },
+    running: { population: runningMae(p, "population"), personalised: solo ? p.w.map(() => NaN) : runningMae(p, "personalised") } };
+}
+
 // Dev only: Owen's own runs in the pipeline's JSON shape, so layouts can be judged with real data.
 export async function fixtureRuns(url) {
   const all = await (await fetch(url)).json();

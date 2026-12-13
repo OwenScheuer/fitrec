@@ -65,4 +65,11 @@ expect(solo && solo.pred.personalised.every(Number.isNaN) && Number.isFinite(sol
 const same = populationOnly(later.run, bun).population.every((v, i) => v === later.pred.population[i]);
 expect(same, "populationOnly matches predict's population line exactly");
 
+// 6. Switching history: all candidates = the full prediction; none = population only.
+const { candidates, predictWith } = await import("./core.js");
+const hist = candidates(later, res.shown);
+const full = await predictWith(later, hist), none = await predictWith(later, []);
+expect(full.pred.personalised.every((v, i) => v === later.pred.personalised[i]), "learning from every earlier run reproduces the prediction");
+expect(none.pred.prior_runs === 0 && Number.isNaN(none.mae.personalised), "switching all earlier runs off leaves the population model");
+
 console.log(ok ? "MATCH" : "MISMATCH"); process.exit(ok ? 0 : 1);
