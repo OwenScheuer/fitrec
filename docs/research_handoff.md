@@ -10,8 +10,9 @@ one-time held-out test evaluation, §12). A plain-English version of
 this document is in [`research_summary_plain.md`](research_summary_plain.md).
 
 Phase 1 closed on 2026-11-09 (`f23137d`); reviewer summary and frozen-artifact hashes in
-[`phase1_summary.md`](phase1_summary.md). Phase 2 (measured VO2 peak) is a draft proposal,
-[`phase2/proposal.md`](phase2/proposal.md); no Phase 2 data or code exists yet.
+[`phase1_summary.md`](phase1_summary.md). Phase 2 (measured VO2 peak, Exp 009-014) has since
+been completed; see [`phase2/proposal.md`](phase2/proposal.md) and
+[Exp 013](../reports/experiments/exp013/summary.md). This document covers Phase 1 only.
 
 Throughout, **established** means measured in cross-validation on the training split, with
 uncertainty intervals; **hypothesis** means a proposed explanation that has not been tested;

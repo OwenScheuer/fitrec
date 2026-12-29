@@ -1,9 +1,12 @@
 # Phase 2 proposal: estimating measured aerobic capacity from wearable-type signals
 
-Status: **Phase 2's first study complete; Exp 009-013 done** (2026-11-10). The final sealed evaluation is in
+Status: **Phase 2's first study complete; Exp 009-013 done** (2026-11-10), plus the exploratory
+Exp 014 (`reports/experiments/exp014/summary.md`). The final sealed evaluation is in
 `reports/experiments/exp013/summary.md`. Data rules, labels and splits are frozen
 (`reports/experiments/exp009/summary.md`); the approach A baselines are in
-`reports/experiments/exp010/summary.md`. No sealed data has been opened. Every claim below is labelled as one of:
+`reports/experiments/exp010/summary.md`. Both sealed sets were opened in
+Exp 013 (TCD twice: an invalid run, then one corrected re-run) and are now spent. Every claim
+below is labelled as one of:
 - **Established**: shown in Phase 1 or documented by a dataset or paper.
 - **Hypothesis**: to be tested.
 - **Unknown**: needs data or expert input.

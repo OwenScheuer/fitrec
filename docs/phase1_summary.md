@@ -20,8 +20,9 @@ rate (HR), and how much do that runner's own earlier workouts help? The target i
 - Prediction is causal: a target workout is predicted only from that athlete's earlier workouts.
 - Metric: HR mean absolute error (MAE) averaged per athlete, then across athletes; paired
   comparisons with 95% intervals from a bootstrap that resamples linked groups of athletes.
-- Experiments 005-008 were pre-registered (configuration and decision rule committed before the
-  run). Negative results are reported in full.
+- Experiments 007-008 were pre-registered (configuration and decision rule committed before the
+  run). Experiments 005-006 say their targets were written in advance, but they were committed
+  together with the results, so git can't verify it. Negative results are reported in full.
 
 ## Established findings
 
