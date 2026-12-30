@@ -250,8 +250,8 @@ tests/                  unit tests on synthetic fixtures
 
 ## AI-assisted development
 
-This project was developed in close collaboration with Claude Code (Anthropic), an AI coding
-assistant, which wrote most of the code, tests, protocol drafts and experiment reports under
+AI tools, including Claude Code (Anthropic) and ChatGPT (OpenAI), gave substantial help with this
+project. Claude Code wrote most of the code, tests, protocol drafts and experiment reports under
 Owen Scheuer's direction. Owen set the research questions, reviewed and approved every Phase 2
 protocol before it ran, checked the results and takes responsibility for the content. The
 technical report has the full account.
