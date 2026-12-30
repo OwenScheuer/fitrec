@@ -24,6 +24,8 @@ height and weight?
   (−5.22, CI −5.65 to −4.77), but mostly reflects a fitness difference between the two groups,
   and both models under-predicted badly there.
 
+![Heart-rate error on 78 held-out athletes: 14.1 bpm with no personal history, 9.1 with a simple personal offset, 7.1 with the final model](reports/figures/hr_headline.png)
+
 Nothing here is a validated fitness or VO2 max estimate, and nothing in this repository is
 medical advice. The work is not peer reviewed.
 
@@ -245,6 +247,14 @@ tests/                  unit tests on synthetic fixtures
   found, so estimating fitness from everyday runs is still untested.
 - Whether a few local lab tests can recalibrate the VO2 peak model for a new population.
 - Sensitivity to wrist-sensor HR noise, and test-retest reliability of the VO2 peak label.
+
+## AI-assisted development
+
+This project was developed in close collaboration with Claude Code (Anthropic), an AI coding
+assistant, which wrote most of the code, tests, protocol drafts and experiment reports under
+Owen Scheuer's direction. Owen set the research questions, reviewed and approved every Phase 2
+protocol before it ran, checked the results and takes responsibility for the content. The
+technical report has the full account.
 
 ## Citation
 
