@@ -114,7 +114,8 @@ Phase 1:
 Phase 2 (rules frozen in Exp 009, before any modelling):
 
 - **Label.** Measured VO2 peak: the highest mean of 10 consecutive breaths, per kg of body mass.
-  It is not called VO2 max because only 55% of development tests meet both maximality criteria.
+  It is not called VO2 max because only 55% of development tests meet both maximality criteria. Missing them does not show
+  that a person fell short of their physiological maximum.
 - **Inputs.** Only HR, speed and time up to the point where HR reaches 85% of its age-predicted
   maximum, plus age, sex, height and mass. Gas measurements are never inputs.
 - **Splits.** By participant: 553 Málaga participants for development, 141 sealed. TCD (157
@@ -232,7 +233,7 @@ tests/                  unit tests on synthetic fixtures
 - Altitude units are undocumented; metres are assumed.
 - All three sealed sets (Exp 008 and 013) are spent: any further model choice needs new held-out data.
 - 78 test athletes give wide intervals; the test result says "about 0.2-0.3 bpm better", not a precise figure.
-- Phase 2 predicts VO2 peak, not a verified maximum, from ECG HR and treadmill speed in a lab. It
+- Phase 2 predicts VO2 peak, not a verified maximum, from lab HR (12-lead ECG in Málaga, chest telemetry in Dublin) and treadmill speed. It
   says nothing about wrist HR or everyday runs.
 - Phase 2 models are not accurate in a new population without recalibration, which was not tested.
 - Málaga participants are mostly male athletes (12% of development tests are from women).
@@ -243,8 +244,8 @@ tests/                  unit tests on synthetic fixtures
 ## Future work
 
 - External validation of the frozen Exp 008 model on another HR dataset.
-- A dataset pairing a lab test with weeks of wearable runs from the same people. No open one was
-  found, so estimating fitness from everyday runs is still untested.
+- A dataset pairing a lab test with weeks of wearable runs from the same people. I have not
+  identified a suitable public one, so estimating fitness from everyday runs is still untested.
 - Whether a few local lab tests can recalibrate the VO2 peak model for a new population.
 - Sensitivity to wrist-sensor HR noise, and test-retest reliability of the VO2 peak label.
 
